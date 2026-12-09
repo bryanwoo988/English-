@@ -3,6 +3,10 @@
 // new features the middle one.
 //   date: the release day in Malaysia (UTC+8); at: the moment it went live, in UTC.
 export const RELEASES = [
+  { v: "1.2.4", date: "2026-12-09", at: "2026-12-09T13:27:00Z", notes: {
+    zh: ["欢迎页换成深蓝色配黄色按钮，和新图标搭配。"],
+    en: ["The welcome screen is now deep blue with a yellow button, to match the new icon."]
+  } },
   { v: "1.2.3", date: "2026-12-09", at: "2026-12-09T13:10:00Z", notes: {
     zh: ["应用图标改为蓝色。"],
     en: ["The app icon is now blue."]

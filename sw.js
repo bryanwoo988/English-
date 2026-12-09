@@ -1,5 +1,5 @@
 // Service worker: precache the app shell so everything works offline.
-const VERSION = "v1.2.3";
+const VERSION = "v1.2.4";
 const CACHE = `eiu-${VERSION}`;
 const ASSETS = [
   "./",

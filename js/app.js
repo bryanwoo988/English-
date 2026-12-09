@@ -705,7 +705,7 @@ function showWelcome() {
       <button class="wlang" id="w-lang">${icon("languages")} ${getLang() === "zh" ? "中文" : "English"} ▾</button>
       <div class="rings">${[240, 340, 460, 600].map(d => `<i style="width:${d}px;height:${d}px"></i>`).join("")}</div>
       <div class="hero"><div class="wlogo"><img src="icons/icon-192.png" alt=""></div>
-        <div class="tt">${getLang() === "zh" ? "英语语法与词汇" : "English"}</div><div class="ss">GRAMMAR · VOCABULARY</div></div>
+        <div class="tt">English</div><div class="wbar"></div><div class="ss">GRAMMAR · VOCABULARY</div></div>
       <div class="wcard">
         <h2>${t("welcome")}</h2>
         <p class="wlead">${t("welcomeLead")}</p>
@@ -717,9 +717,12 @@ function showWelcome() {
     const close = hash => {
       S.save();
       el.classList.add("leave");
-      setTimeout(() => { el.hidden = true; el.classList.remove("leave"); }, 350);
+      setTimeout(() => { el.hidden = true; el.classList.remove("leave"); applySettings(); }, 350);
       if (hash) location.hash = hash;
     };
+    // Status bar matches the blue welcome screen while it is open.
+    const m = document.querySelector('meta[name="theme-color"]:not([media])');
+    if (m) m.content = "#1d4f9a";
     $("#w-start").onclick = () => close();
     $("#w-test").onclick = () => close("#/placement");
   };
