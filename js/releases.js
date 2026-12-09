@@ -3,6 +3,10 @@
 // new features the middle one.
 //   date: the release day in Malaysia (UTC+8); at: the moment it went live, in UTC.
 export const RELEASES = [
+  { v: "1.2.5", date: "2026-12-09", at: "2026-12-09T15:44:00Z", notes: {
+    zh: ["整个应用的默认颜色改成蓝色，和图标一致（「经典」「午夜」「纯黑 OLED」主题）。喜欢暖色的话，可以在设定里选「纸张」。"],
+    en: ["The default colour is now blue across the app, to match the icon (Classic, Midnight and OLED Black). For warm colours, pick Paper in Settings."]
+  } },
   { v: "1.2.4", date: "2026-12-09", at: "2026-12-09T13:27:00Z", notes: {
     zh: ["欢迎页换成深蓝色配黄色按钮，和新图标搭配。"],
     en: ["The welcome screen is now deep blue with a yellow button, to match the new icon."]

@@ -1,14 +1,14 @@
 // Appearance: a mode (system / light / dark) plus one look for each side.
 // Colours live in css/style.css (data-theme picks the side, data-palette the look).
 export const LIGHT_LOOKS = [
-  { id: "classic", zh: "经典", en: "Classic", bg: "#faf8f3", card: "#ffffff", accent: "#8a5a2b" },
+  { id: "classic", zh: "经典", en: "Classic", bg: "#f5f7fb", card: "#ffffff", accent: "#2a6ad0" },
   { id: "paper", zh: "纸张", en: "Paper", bg: "#f6f1e7", card: "#fffdf8", accent: "#a8571a" },
   { id: "mint", zh: "薄荷", en: "Mint", bg: "#eef7f3", card: "#ffffff", accent: "#0b7f62" },
   { id: "lavender", zh: "薰衣草", en: "Lavender", bg: "#f5f3fc", card: "#ffffff", accent: "#5b45c4" }
 ];
 export const DARK_LOOKS = [
-  { id: "midnight", zh: "午夜", en: "Midnight", bg: "#16171a", card: "#1f2024", accent: "#d9a86c" },
-  { id: "oled", zh: "纯黑 OLED", en: "OLED Black", bg: "#000000", card: "#0d0d0d", accent: "#d9a86c" },
+  { id: "midnight", zh: "午夜", en: "Midnight", bg: "#14171d", card: "#1d212a", accent: "#6aa8f5" },
+  { id: "oled", zh: "纯黑 OLED", en: "OLED Black", bg: "#000000", card: "#0d0d0d", accent: "#6aa8f5" },
   { id: "slate", zh: "石板", en: "Slate", bg: "#23272f", card: "#2c313b", accent: "#8cbcea" },
   { id: "grape", zh: "葡萄", en: "Grape", bg: "#17121f", card: "#221a2e", accent: "#b89dff" }
 ];
