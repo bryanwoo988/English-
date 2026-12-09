@@ -4,6 +4,7 @@ import { esc, shuffle, sameAnswer, norm } from "./util.js";
 import { t } from "./i18n.js";
 import { speak, canSpeak } from "./speech.js";
 import { recordAnswer } from "./store.js";
+import { icon } from "./icons.js";
 
 const cap = s => s ? s[0].toUpperCase() + s.slice(1) : s;
 const blank = s => esc(s).replace(/_{2,}/g, '<span class="blank">____</span>');
@@ -36,7 +37,7 @@ export function runQuiz(root, questions, opts = {}) {
         </div>
         <div class="card q-card">
           <div class="q-prompt">${esc(q.prompt || promptFor(q))}</div>
-          ${q.audio && canSpeak() ? `<button class="btn ghost speak-btn" data-say="${esc(q.audio)}" aria-label="${t("play")}">🔊 ${t("play")}</button>` : ""}
+          ${q.audio && canSpeak() ? `<button class="btn ghost speak-btn" data-say="${esc(q.audio)}" aria-label="${t("play")}">${icon("volume-2")} ${t("play")}</button>` : ""}
           ${q.q ? `<div class="q-text">${blank(q.q)}</div>` : ""}
           <div class="q-body"></div>
           <div class="feedback" hidden></div>
@@ -58,8 +59,8 @@ export function runQuiz(root, questions, opts = {}) {
       fb.hidden = false;
       fb.className = "feedback " + (ok ? "ok" : "bad");
       fb.innerHTML = `
-        <div class="fb-head">${ok ? "✓ " + t("correct") : "✗ " + t("wrong")}</div>
-        ${ok ? "" : `<div class="fb-ans">${t("answerIs")}<b>${esc(correctText(q))}</b></div>`}
+        <div class="fb-head">${ok ? icon("circle-check") + " " + t("correct") : icon("circle-x") + " " + t("wrong")}</div>
+        ${ok || q.t === "error" ? "" : `<div class="fb-ans">${t("answerIs")}<b>${esc(correctText(q))}</b></div>`}
         ${q.e ? `<div class="fb-exp">${esc(q.e)}</div>` : ""}
         ${q.zh && opts.showZh !== false ? `<div class="fb-exp muted">${esc(q.zh)}</div>` : ""}`;
       main.hidden = false;
@@ -81,7 +82,7 @@ export function runQuiz(root, questions, opts = {}) {
       });
     } else if (q.t === "fill" || q.t === "dict") {
       body.innerHTML = `
-        ${q.t === "dict" ? `<div class="row gap"><button class="btn" id="d-play">🔊 ${t("play")}</button><button class="btn ghost" id="d-slow">🐢 ${t("slow")}</button></div>` : ""}
+        ${q.t === "dict" ? `<div class="row gap"><button class="btn" id="d-play">${icon("volume-2")} ${t("play")}</button><button class="btn ghost" id="d-slow">${icon("snail")} ${t("slow")}</button></div>` : ""}
         <input class="answer" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${t("typeAnswer")}" aria-label="${t("typeAnswer")}">`;
       const input = body.querySelector("input");
       if (q.t === "dict") {
@@ -131,7 +132,7 @@ export function runQuiz(root, questions, opts = {}) {
         body.querySelector(`[data-k="${q.a}"]`).classList.add("right");
         if (k !== q.a) b.classList.add("wrong");
         finishQuestion(k === q.a, q.parts[k]);
-        fb.insertAdjacentHTML("afterbegin", `<div class="fb-ans">${t("correction")}<b>${esc(q.parts.map((p, j) => j === q.a ? q.fix : p).join(" ").replace(/\s+([.,?!])/g, "$1"))}</b></div>`);
+        fb.querySelector(".fb-head").insertAdjacentHTML("afterend", `<div class="fb-ans">${t("correction")}<b>${esc(q.parts.map((p, j) => j === q.a ? q.fix : p).join(" ").replace(/\s+([.,?!])/g, "$1"))}</b></div>`);
       });
     }
   }

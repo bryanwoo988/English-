@@ -18,10 +18,10 @@
 </head>
 <body>
   <header class="topbar">
-    <button class="icon-btn" id="back" hidden aria-label="Back">←</button>
+    <button class="icon-btn" id="back" hidden aria-label="Back"><span data-icon="arrow-left"></span></button>
     <h1 id="title">English Grammar &amp; Vocab</h1>
-    <a class="icon-btn" id="search-btn" href="#/search" aria-label="Search">🔍</a>
-    <a class="icon-btn" id="settings-btn" href="#/settings" aria-label="Settings">⚙️</a>
+    <a class="icon-btn" id="search-btn" href="#/search" aria-label="Search"><span data-icon="search"></span></a>
+    <a class="icon-btn" id="settings-btn" href="#/settings" aria-label="Settings"><span data-icon="settings"></span></a>
   </header>
 
   <main id="view" aria-live="polite">
@@ -29,11 +29,11 @@
   </main>
 
   <nav class="tabbar">
-    <a href="#/" data-tab="home"><span class="ti">🏠</span><span data-t="home">Home</span></a>
-    <a href="#/grammar" data-tab="grammar"><span class="ti">📐</span><span data-t="grammar">Grammar</span></a>
-    <a href="#/vocab" data-tab="vocab"><span class="ti">🔤</span><span data-t="vocab">Vocabulary</span></a>
-    <a href="#/review" data-tab="review"><span class="ti">🧠<b id="due-badge" class="badge" hidden></b></span><span data-t="review">Review</span></a>
-    <a href="#/books" data-tab="books"><span class="ti">📚</span><span data-t="books">Books</span></a>
+    <a href="#/" data-tab="home"><span class="ti" data-icon="house"></span><span data-t="home">Home</span></a>
+    <a href="#/grammar" data-tab="grammar"><span class="ti" data-icon="book-open-text"></span><span data-t="grammar">Grammar</span></a>
+    <a href="#/vocab" data-tab="vocab"><span class="ti" data-icon="whole-word"></span><span data-t="vocab">Vocabulary</span></a>
+    <a href="#/review" data-tab="review"><span class="ti"><span data-icon="brain"></span><b id="due-badge" class="badge" hidden></b></span><span data-t="review">Review</span></a>
+    <a href="#/books" data-tab="books"><span class="ti" data-icon="library"></span><span data-t="books">Books</span></a>
   </nav>
 
   <script type="module" src="js/app.js"></script>

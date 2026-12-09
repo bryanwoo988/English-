@@ -2,6 +2,7 @@
 import { idb } from "./store.js";
 import { esc, toast } from "./util.js";
 import { t } from "./i18n.js";
+import { icon } from "./icons.js";
 
 let pdfjs;
 async function lib() {
@@ -57,19 +58,19 @@ export async function openReader(root, id, startPage) {
   root.innerHTML = `
     <div class="reader">
       <div class="reader-bar">
-        <a class="icon-btn" href="#/books" aria-label="${t("backTo")}">←</a>
+        <a class="icon-btn" href="#/books" aria-label="${t("backTo")}">${icon("arrow-left")}</a>
         <div class="reader-name">${esc(book.name)}</div>
-        <button class="icon-btn" id="r-mark" title="${t("bookmark")}">☆</button>
-        <button class="icon-btn" id="r-menu" title="${t("settings")}">⋯</button>
+        <button class="icon-btn" id="r-mark" title="${t("bookmark")}">${icon("bookmark")}</button>
+        <button class="icon-btn" id="r-menu" title="${t("settings")}">${icon("ellipsis")}</button>
       </div>
       <div class="reader-panel" hidden></div>
       <div class="reader-stage"><canvas></canvas></div>
       <div class="reader-nav">
-        <button class="icon-btn" id="r-prev" aria-label="Previous">‹</button>
+        <button class="icon-btn" id="r-prev" aria-label="Previous">${icon("chevron-left")}</button>
         <div class="reader-page"><input id="r-page" type="number" min="1" max="${doc.numPages}" inputmode="numeric"> / ${doc.numPages} <span id="r-unit" class="muted small"></span></div>
-        <button class="icon-btn" id="r-zoomout" aria-label="Zoom out">−</button>
-        <button class="icon-btn" id="r-zoomin" aria-label="Zoom in">+</button>
-        <button class="icon-btn" id="r-next" aria-label="Next">›</button>
+        <button class="icon-btn" id="r-zoomout" aria-label="Zoom out">${icon("zoom-out")}</button>
+        <button class="icon-btn" id="r-zoomin" aria-label="Zoom in">${icon("zoom-in")}</button>
+        <button class="icon-btn" id="r-next" aria-label="Next">${icon("chevron-right")}</button>
       </div>
     </div>`;
   const stage = root.querySelector(".reader-stage");
@@ -81,7 +82,7 @@ export async function openReader(root, id, startPage) {
     pageInput.value = page;
     const u = pageUnit(book, page);
     root.querySelector("#r-unit").textContent = u ? `· ${t("unit")} ${u}` : "";
-    root.querySelector("#r-mark").textContent = book.marks.includes(page) ? "★" : "☆";
+    root.querySelector("#r-mark").classList.toggle("on", book.marks.includes(page));
     book.last = page; saveBook(book);
     const pg = await doc.getPage(page);
     const base = pg.getViewport({ scale: 1 });

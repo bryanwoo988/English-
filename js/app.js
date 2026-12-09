@@ -6,6 +6,7 @@ import { runQuiz } from "./quiz.js";
 import { speak, canSpeak, englishVoices } from "./speech.js";
 import { PLACEMENT } from "./data/placement.js";
 import * as R from "./reader.js";
+import { icon, hasIcon, TOPIC_ICONS } from "./icons.js";
 
 const view = $("#view");
 const titleEl = $("#title");
@@ -15,8 +16,9 @@ let installEvt = null;
 
 // ---------- helpers ----------
 const zhOn = () => S.settings().showZh || getLang() === "zh";
-const say = text => canSpeak() ? `<button class="icon-btn say" data-say="${esc(text)}" aria-label="${t("play")}">🔊</button>` : "";
+const say = text => canSpeak() ? `<button class="icon-btn say" data-say="${esc(text)}" aria-label="${t("play")}">${icon("volume-2")}</button>` : "";
 const wireSay = (root = view) => $$("[data-say]", root).forEach(b => b.onclick = e => { e.stopPropagation(); speak(b.dataset.say); });
+const topicIcon = v => icon(TOPIC_ICONS[v.id] || (hasIcon(v.icon) ? v.icon : "book-open"));
 const unitBest = id => S.get().grammar[id]?.best;
 const catName = id => L(content().cats.find(c => c.id === id)) || id;
 const cardId = (topic, w) => `v|${topic}|${w}`;
@@ -80,7 +82,7 @@ async function route() {
       view.innerHTML = "";
       window.scrollTo(0, 0);
       try { await fn(...m.slice(1).map(decodeURIComponent), params); }
-      catch (e) { console.error(e); view.innerHTML = `<div class="card">⚠️ ${esc(e.message)}</div>`; }
+      catch (e) { console.error(e); view.innerHTML = `<div class="card">${icon("triangle-alert")} ${esc(e.message)}</div>`; }
       wireSay();
       return;
     }
@@ -100,22 +102,22 @@ function home() {
   const pl = st.placement;
   view.innerHTML = `
     <div class="stats">
-      <div class="stat"><div class="num">🔥 ${S.streak()}</div><div class="lbl">${t("streak")}</div></div>
+      <div class="stat"><div class="num"><span class="flame">${icon("flame")}</span>${S.streak()}</div><div class="lbl">${t("streak")}</div></div>
       <div class="stat"><div class="num">${S.answeredToday()}</div><div class="lbl">${t("todayDone")}</div></div>
       <a class="stat link" href="#/review"><div class="num">${due}</div><div class="lbl">${t("dueCards")}</div></a>
     </div>
-    ${st.last ? `<a class="card link continue" href="${esc(st.last.hash)}"><div class="muted small">${t("continue")}</div><div class="big">${esc(st.last.title)}</div><span class="chev">›</span></a>` : ""}
-    ${due ? `<a class="card link accent" href="#/review/cards"><div class="big">🧠 ${t("startReview")}</div><div class="muted small">${due} ${t("dueCards")}</div><span class="chev">›</span></a>` : ""}
+    ${st.last ? `<a class="card link continue" href="${esc(st.last.hash)}"><div class="muted small">${t("continue")}</div><div class="big">${esc(st.last.title)}</div><span class="chev">${icon("chevron-right")}</span></a>` : ""}
+    ${due ? `<a class="card link accent" href="#/review/cards"><div class="big">${icon("brain")} ${t("startReview")}</div><div class="muted small">${due} ${t("dueCards")}</div><span class="chev">${icon("chevron-right")}</span></a>` : ""}
     <div class="card">
-      <div class="row between"><h3>🎯 ${t("placement")}</h3><a class="btn small ${pl ? "ghost" : "primary"}" href="#/placement">${pl ? t("retake") : t("start")}</a></div>
+      <div class="row between"><h3>${icon("target")} ${t("placement")}</h3><a class="btn small ${pl ? "ghost" : "primary"}" href="#/placement">${pl ? t("retake") : t("start")}</a></div>
       ${pl ? placementSummary(pl) : `<p class="muted">${t("placementDesc")}</p>`}
     </div>
     <h3 class="section">${t("tools")}</h3>
     <div class="grid2">
-      <a class="tile-card" href="#/mixed"><div class="ico">🎲</div><b>${t("random")}</b><span class="muted small">${t("randomDesc")}</span></a>
-      <a class="tile-card" href="#/dictation"><div class="ico">🎧</div><b>${t("dictation")}</b><span class="muted small">${t("dictationDesc")}</span></a>
-      <a class="tile-card" href="#/mistakes"><div class="ico">📕</div><b>${t("mistakes")}</b><span class="muted small">${mist} ${t("questions")}</span></a>
-      <a class="tile-card" href="#/books"><div class="ico">📚</div><b>${t("library")}</b><span class="muted small">PDF</span></a>
+      <a class="tile-card" href="#/mixed"><div class="ico c1">${icon("shuffle")}</div><b>${t("random")}</b><span class="muted small">${t("randomDesc")}</span></a>
+      <a class="tile-card" href="#/dictation"><div class="ico c2">${icon("headphones")}</div><b>${t("dictation")}</b><span class="muted small">${t("dictationDesc")}</span></a>
+      <a class="tile-card" href="#/mistakes"><div class="ico c3">${icon("notebook-pen")}</div><b>${t("mistakes")}</b><span class="muted small">${mist} ${t("questions")}</span></a>
+      <a class="tile-card" href="#/books"><div class="ico c4">${icon("library")}</div><b>${t("library")}</b><span class="muted small">PDF</span></a>
     </div>
     <h3 class="section">${t("progress")}</h3>
     <div class="card">
@@ -124,7 +126,7 @@ function home() {
       <div class="prog-row"><span>${t("wordsLearning")}</span><b>${srs.total}</b></div>
       <div class="prog-row"><span>${t("mastered")}</span><b>${srs.mastered}</b></div>
     </div>
-    ${installEvt ? `<button class="btn block" id="install">📲 ${t("install")}</button>` : ""}`;
+    ${installEvt ? `<button class="btn block" id="install">${icon("smartphone")} ${t("install")}</button>` : ""}`;
   const ib = $("#install");
   if (ib) ib.onclick = doInstall;
 }
@@ -144,7 +146,7 @@ function grammarList() {
     return `<h3 class="section">${esc(L(c))}</h3><div class="list">${units.map(u => `
       <a class="item" href="#/grammar/${esc(u.id)}">
         <div class="grow"><div class="item-title">${esc(u.title)}</div><div class="muted small">${esc(u.hint || "")}</div></div>
-        ${badge(unitBest(u.id))}<span class="chev">›</span>
+        ${badge(unitBest(u.id))}<span class="chev">${icon("chevron-right")}</span>
       </a>`).join("")}</div>`;
   }).join("");
 }
@@ -160,7 +162,7 @@ async function unitView(id) {
       <h2>${esc(u.title)}</h2>
       ${u.hint ? `<div class="muted">${esc(u.hint)}</div>` : ""}
       ${u.zh && zhOn() ? `<p class="zh-note">${esc(u.zh)}</p>` : ""}
-      ${u.bookUnits?.length ? `<div class="book-link">📖 ${t("inBook")}: ${books.length
+      ${u.bookUnits?.length ? `<div class="book-link">${icon("book-open")} ${t("inBook")}: ${books.length
         ? u.bookUnits.map(n => books.map(b => `<a class="chip" href="#/books/${esc(b.id)}?unit=${n}" title="${esc(b.name)}">${t("unit")} ${n}</a>`).join("")).join("")
         : `<span class="muted small">${t("unit")} ${ranges(u.bookUnits)} — <a href="#/books">${t("noBookForUnit")}</a></span>`}</div>` : ""}
     </div>
@@ -170,7 +172,7 @@ async function unitView(id) {
         ${p.p ? `<p>${esc(p.p)}</p>` : ""}
         ${(p.ex || []).map(x => `<div class="example">${say(x)}<span>${esc(x)}</span></div>`).join("")}
       </div>`).join("")}
-    ${u.ex?.length ? `<a class="btn primary block sticky-cta" href="#/grammar/${esc(id)}/practice">✏️ ${t("practiceN", { n: u.ex.length })}</a>` : ""}`;
+    ${u.ex?.length ? `<a class="btn primary block sticky-cta" href="#/grammar/${esc(id)}/practice">${icon("pencil-line")} ${t("practiceN", { n: u.ex.length })}</a>` : ""}`;
 }
 
 function grammarQuestions(u) {
@@ -207,9 +209,9 @@ function vocabList() {
     const inRev = v.words.filter(w => srs[cardId(v.id, w.w)]).length;
     const best = S.get().vocab[v.id]?.quizBest;
     return `<a class="tile-card" href="#/vocab/${esc(v.id)}">
-      <div class="ico">${esc(v.icon || "📘")}</div>
+      <div class="ico">${topicIcon(v)}</div>
       <b>${esc(v.en)}</b>${zhOn() && v.zh ? `<span class="muted small">${esc(v.zh)}</span>` : ""}
-      <span class="muted small">${v.words.length} ${t("words")}${inRev ? ` · 🧠 ${inRev}` : ""}${best !== undefined ? ` · ${best}%` : ""}</span>
+      <span class="muted small">${v.words.length} ${t("words")}${inRev ? ` · ${icon("brain", "sm")} ${inRev}` : ""}${best !== undefined ? ` · ${best}%` : ""}</span>
     </a>`;
   }).join("")}</div>`;
 }
@@ -222,12 +224,12 @@ function topicView(id) {
   const all = tp.words.every(w => S.srsHas(cardId(id, w.w)));
   view.innerHTML = `
     <div class="card">
-      <h2>${esc(tp.icon || "")} ${esc(tp.en)}</h2>${zhOn() && tp.zh ? `<div class="muted">${esc(tp.zh)}</div>` : ""}
+      <h2 class="row gap"><span class="ico">${topicIcon(tp)}</span>${esc(tp.en)}</h2>${zhOn() && tp.zh ? `<div class="muted">${esc(tp.zh)}</div>` : ""}
       <div class="row gap wrap mt">
-        <a class="btn primary" href="#/vocab/${esc(id)}/cards">🃏 ${t("flashcards")}</a>
-        <a class="btn" href="#/vocab/${esc(id)}/quiz">✅ ${t("quiz")}</a>
-        <a class="btn" href="#/vocab/${esc(id)}/spell">⌨️ ${t("spelling")}</a>
-        <button class="btn ghost" id="add-all" ${all ? "disabled" : ""}>${all ? "✓ " + t("inReview") : "🧠 " + t("addToReview")}</button>
+        <a class="btn primary" href="#/vocab/${esc(id)}/cards">${icon("layers")} ${t("flashcards")}</a>
+        <a class="btn" href="#/vocab/${esc(id)}/quiz">${icon("list-checks")} ${t("quiz")}</a>
+        <a class="btn" href="#/vocab/${esc(id)}/spell">${icon("keyboard")} ${t("spelling")}</a>
+        <button class="btn ghost" id="add-all" ${all ? "disabled" : ""}>${all ? icon("check") + " " + t("inReview") : icon("brain") + " " + t("addToReview")}</button>
       </div>
     </div>
     <div class="list">${tp.words.map(w => `
@@ -248,7 +250,7 @@ function flashDeck(cards, { graded, backHash }) {
   let i = 0, flipped = false, known = 0;
   const draw = () => {
     if (i >= cards.length) {
-      view.innerHTML = `<div class="card center summary"><div class="ring" style="--p:100"><span>✓</span></div><h2>${t("done")}</h2>
+      view.innerHTML = `<div class="card center summary"><div class="ring" style="--p:100"><span>${icon("check", "lg")}</span></div><h2>${t("done")}</h2>
         ${graded ? "" : `<p>${known} / ${cards.length}</p>`}<a class="btn primary" href="${esc(backHash)}">${t("backTo")}</a></div>`;
       navActive(graded ? "review" : "vocab");
       return;
@@ -343,14 +345,14 @@ function reviewView() {
   const srs = S.srsStats();
   view.innerHTML = `
     <div class="card ${due.length ? "accent" : ""}">
-      <h3>🧠 ${t("flashcards")}</h3>
+      <h3>${icon("brain")} ${t("flashcards")}</h3>
       ${due.length ? `<p>${due.length} ${t("dueCards")}</p><a class="btn primary" href="#/review/cards">${t("startReview")}</a>`
         : `<p>${t("noDue")}</p><p class="muted small">${t("noDueHint")}</p>`}
       <div class="muted small mt">${t("wordsLearning")}: ${srs.total} · ${t("mastered")}: ${srs.mastered}</div>
     </div>
-    <a class="card link" href="#/mistakes"><h3>📕 ${t("mistakes")}</h3><div class="muted">${mist} ${t("questions")} · ${t("mistakesDesc")}</div><span class="chev">›</span></a>
-    <a class="card link" href="#/dictation"><h3>🎧 ${t("dictation")}</h3><div class="muted">${t("dictationDesc")}</div><span class="chev">›</span></a>
-    <a class="card link" href="#/mixed"><h3>🎲 ${t("random")}</h3><div class="muted">${t("randomDesc")}</div><span class="chev">›</span></a>`;
+    <a class="card link" href="#/mistakes"><h3>${icon("notebook-pen")} ${t("mistakes")}</h3><div class="muted">${mist} ${t("questions")} · ${t("mistakesDesc")}</div><span class="chev">${icon("chevron-right")}</span></a>
+    <a class="card link" href="#/dictation"><h3>${icon("headphones")} ${t("dictation")}</h3><div class="muted">${t("dictationDesc")}</div><span class="chev">${icon("chevron-right")}</span></a>
+    <a class="card link" href="#/mixed"><h3>${icon("shuffle")} ${t("random")}</h3><div class="muted">${t("randomDesc")}</div><span class="chev">${icon("chevron-right")}</span></a>`;
 }
 function reviewCards() {
   setHeader(t("review"), "#/review"); navActive("review");
@@ -364,13 +366,13 @@ function mistakesView() {
   const list = Object.entries(S.get().mistakes).sort((a, b) => b[1].at - a[1].at);
   if (!list.length) { view.innerHTML = `<div class="card center"><p>${t("noMistakes")}</p><p class="muted small">${t("mistakesDesc")}</p></div>`; return; }
   view.innerHTML = `
-    <div class="row gap"><a class="btn primary" href="#/mistakes/redo">🔁 ${t("redoMistakes")}</a><button class="btn ghost" id="clear">${t("clearMistakes")}</button></div>
+    <div class="row gap"><a class="btn primary" href="#/mistakes/redo">${icon("rotate-ccw")} ${t("redoMistakes")}</a><button class="btn ghost" id="clear">${t("clearMistakes")}</button></div>
     <p class="muted small">${t("removed")}</p>
     <div class="list">${list.map(([k, m]) => `
       <div class="item"><div class="grow">
         <div class="muted small">${esc(m.src || "")} · ×${m.count}</div>
         <div>${esc(m.q.q || m.q.parts?.join(" ") || m.q.words || m.q.text || "")}</div>
-      </div><button class="icon-btn" data-del="${esc(k)}" aria-label="${t("del")}">✕</button></div>`).join("")}</div>`;
+      </div><button class="icon-btn" data-del="${esc(k)}" aria-label="${t("del")}">${icon("x")}</button></div>`).join("")}</div>`;
   $("#clear").onclick = () => { if (confirm(t("confirmDelete"))) { S.clearMistakes(); mistakesView(); } };
   $$("[data-del]").forEach(b => b.onclick = () => { S.removeMistake(b.dataset.del); mistakesView(); });
 }
@@ -397,7 +399,7 @@ function dictation() {
 // ---------- placement ----------
 function placement() {
   setHeader(t("placement"), "#/"); navActive("home");
-  view.innerHTML = `<div class="card"><h2>🎯 ${t("placement")}</h2><p>${t("placementDesc")}</p><button class="btn primary" id="go">${t("start")}</button></div>`;
+  view.innerHTML = `<div class="card"><h2>${icon("target")} ${t("placement")}</h2><p>${t("placementDesc")}</p><button class="btn primary" id="go">${t("start")}</button></div>`;
   $("#go").onclick = () => {
     const wrong = new Set();
     runQuiz(view, PLACEMENT.map(q => ({ ...q })), {
@@ -419,12 +421,12 @@ async function booksView() {
   setHeader(t("books")); navActive("books");
   const books = await R.listBooks();
   view.innerHTML = `
-    <div class="card"><h3>📚 ${t("library")}</h3><p class="muted small">${t("libraryDesc")}</p>
-      <button class="btn primary" id="imp">＋ ${t("importPdf")}</button></div>
+    <div class="card"><h3>${icon("library")} ${t("library")}</h3><p class="muted small">${t("libraryDesc")}</p>
+      <button class="btn primary" id="imp">${icon("plus")} ${t("importPdf")}</button></div>
     ${books.length ? `<div class="list">${books.map(b => `
       <div class="item book">
         <a class="grow" href="#/books/${esc(b.id)}">
-          <div class="item-title">📄 ${esc(b.name)}</div>
+          <div class="item-title">${icon("file-text")} ${esc(b.name)}</div>
           <div class="muted small">${b.pages || "?"} ${t("page")} · ${fmtBytes(b.size)}${b.last > 1 ? ` · p.${b.last}` : ""}</div>
         </a>
         <div class="book-cfg">
@@ -432,7 +434,7 @@ async function booksView() {
             ${["grammar", "vocab", "other"].map(k => `<option value="${k}" ${b.kind === k ? "selected" : ""}>${t("book" + k[0].toUpperCase() + k.slice(1))}</option>`).join("")}
           </select>
           <label class="small">${t("unit1Page")} <input type="number" min="1" value="${b.unit1 || ""}" data-u1="${esc(b.id)}" style="width:4.5em"></label>
-          <button class="icon-btn" data-del="${esc(b.id)}" aria-label="${t("del")}">🗑</button>
+          <button class="icon-btn" data-del="${esc(b.id)}" aria-label="${t("del")}">${icon("trash-2")}</button>
         </div>
       </div>`).join("")}</div>` : `<div class="card center muted">${t("noBooks")}</div>`}`;
   $("#imp").onclick = async () => {
@@ -475,7 +477,7 @@ function searchView(params) {
     const units = grammar.filter(u => [u.title, u.hint, u.zh, ...(u.points || []).map(p => p.h)].some(s => s && s.toLowerCase().includes(q))).slice(0, 20);
     const words = vocab.flatMap(v => v.words.filter(w => [w.w, w.zh, w.def].some(s => s && s.toLowerCase().includes(q))).map(w => ({ w, v }))).slice(0, 40);
     res.innerHTML = (!units.length && !words.length) ? `<div class="card center muted">${t("noResults")}</div>` : `
-      ${units.length ? `<h3 class="section">${t("grammar")}</h3><div class="list">${units.map(u => `<a class="item" href="#/grammar/${esc(u.id)}"><div class="grow"><div class="item-title">${esc(u.title)}</div><div class="muted small">${esc(u.hint || "")}</div></div><span class="chev">›</span></a>`).join("")}</div>` : ""}
+      ${units.length ? `<h3 class="section">${t("grammar")}</h3><div class="list">${units.map(u => `<a class="item" href="#/grammar/${esc(u.id)}"><div class="grow"><div class="item-title">${esc(u.title)}</div><div class="muted small">${esc(u.hint || "")}</div></div><span class="chev">${icon("chevron-right")}</span></a>`).join("")}</div>` : ""}
       ${words.length ? `<h3 class="section">${t("vocab")}</h3><div class="list">${words.map(({ w, v }) => `<a class="item" href="#/vocab/${esc(v.id)}"><div class="grow"><div class="item-title">${esc(w.w)} <span class="pos">${esc(w.pos || "")}</span></div><div class="muted small">${zhOn() && w.zh ? esc(w.zh) + " · " : ""}${esc(v.en)}</div></div>${say(w.w)}</a>`).join("")}</div>` : ""}`;
     wireSay(res);
   };
@@ -500,7 +502,7 @@ function settingsView() {
       ${canSpeak() ? `
       <label>${t("speechRate")} <span id="rate-v">${s.rate}</span><input id="s-rate" type="range" min="0.5" max="1.3" step="0.05" value="${s.rate}"></label>
       <label>${t("voice")}<select id="s-voice"><option value="">${t("voiceAuto")}</option>${voices.map(v => `<option ${v.name === s.voice ? "selected" : ""}>${esc(v.name)}</option>`).join("")}</select></label>
-      <button class="btn small ghost" id="s-test">🔊 ${t("play")}</button>` : ""}
+      <button class="btn small ghost" id="s-test">${icon("volume-2")} ${t("play")}</button>` : ""}
     </div>
     <h3 class="section">${t("contentPacks")}</h3>
     <div class="card">
@@ -510,17 +512,17 @@ function settingsView() {
         ${packs.map(p => `<div class="item"><div class="grow"><div class="item-title">${esc(p.name)} ${p.version ? `<span class="pos">v${esc(p.version)}</span>` : ""}</div>
           <div class="muted small">${esc(p.author || "")} ${(p.data.grammar || []).length} ${t("grammar")} · ${(p.data.vocab || []).length} ${t("vocab")}</div></div>
           <input type="checkbox" data-pk="${esc(p.id)}" ${p.enabled !== false ? "checked" : ""} aria-label="on/off">
-          <button class="icon-btn" data-pdel="${esc(p.id)}" aria-label="${t("del")}">🗑</button></div>`).join("")}
+          <button class="icon-btn" data-pdel="${esc(p.id)}" aria-label="${t("del")}">${icon("trash-2")}</button></div>`).join("")}
       </div>
-      <div class="row gap wrap mt"><button class="btn" id="pack-imp">＋ ${t("importPack")}</button><a class="btn ghost" href="docs/sample-pack.json" download>sample-pack.json</a></div>
+      <div class="row gap wrap mt"><button class="btn" id="pack-imp">${icon("plus")} ${t("importPack")}</button><a class="btn ghost" href="docs/sample-pack.json" download>sample-pack.json</a></div>
     </div>
     <h3 class="section">${t("data")}</h3>
     <div class="card row gap wrap">
-      <button class="btn" id="exp">⬇️ ${t("exportProgress")}</button>
-      <button class="btn" id="imp">⬆️ ${t("importProgress")}</button>
+      <button class="btn" id="exp">${icon("download")} ${t("exportProgress")}</button>
+      <button class="btn" id="imp">${icon("upload")} ${t("importProgress")}</button>
       <button class="btn danger" id="reset">${t("resetProgress")}</button>
     </div>
-    ${installEvt ? `<button class="btn block" id="install">📲 ${t("install")}</button>` : ""}
+    ${installEvt ? `<button class="btn block" id="install">${icon("smartphone")} ${t("install")}</button>` : ""}
     <div class="card muted small"><b>${t("about")}</b><p>${t("aboutText")}</p></div>`;
   $("#s-lang").value = s.lang; $("#s-theme").value = s.theme;
   $("#s-lang").onchange = e => { S.setSetting("lang", e.target.value); applySettings(); settingsView(); };
@@ -555,6 +557,7 @@ function settingsView() {
 
 // ---------- app shell ----------
 function applySettings() {
+  $$("[data-icon]").forEach(el => { el.innerHTML = icon(el.dataset.icon); });
   const s = S.settings();
   setLang(s.lang);
   const root = document.documentElement;
