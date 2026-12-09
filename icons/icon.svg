@@ -8,6 +8,5 @@
   <rect width="512" height="512" rx="112" fill="url(#g)"/>
   <path d="M120 150h120c22 0 36 10 36 30v202c0-16-14-26-36-26H120z" fill="#fff" opacity=".95"/>
   <path d="M392 150H292c-10 0-16 6-16 16v216c0-16 14-26 36-26h80z" fill="#dfe7ff"/>
-  <text x="180" y="290" font-family="Georgia, 'Times New Roman', serif" font-size="110" font-weight="700" fill="#1f3fb8" text-anchor="middle">A</text>
-  <text x="336" y="290" font-family="Georgia, 'Times New Roman', serif" font-size="96" font-weight="700" fill="#1f3fb8" text-anchor="middle">a</text>
+  <text x="256" y="278" font-family="Georgia, 'Times New Roman', serif" font-size="66" font-weight="700" fill="#1f3fb8" text-anchor="middle" textLength="232" lengthAdjust="spacingAndGlyphs">English</text>
 </svg>
