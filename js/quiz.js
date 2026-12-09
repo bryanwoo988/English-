@@ -37,7 +37,7 @@ export function runQuiz(root, questions, opts = {}) {
         </div>
         <div class="card q-card">
           <div class="q-prompt">${esc(q.prompt || promptFor(q))}</div>
-          ${q.audio && canSpeak() ? `<button class="btn ghost speak-btn" data-say="${esc(q.audio)}" aria-label="${t("play")}">${icon("volume-2")} ${t("play")}</button>` : ""}
+          ${q.audio && canSpeak() ? `<button class="speak-btn" data-say="${esc(q.audio)}" aria-label="${t("play")}">${icon("volume-2")} ${t("play")}</button>` : ""}
           ${q.q ? `<div class="q-text">${blank(q.q)}</div>` : ""}
           <div class="q-body"></div>
           <div class="feedback" hidden></div>
@@ -82,7 +82,7 @@ export function runQuiz(root, questions, opts = {}) {
       });
     } else if (q.t === "fill" || q.t === "dict") {
       body.innerHTML = `
-        ${q.t === "dict" ? `<div class="row gap"><button class="btn" id="d-play">${icon("volume-2")} ${t("play")}</button><button class="btn ghost" id="d-slow">${icon("snail")} ${t("slow")}</button></div>` : ""}
+        ${q.t === "dict" ? `<div class="row gap"><button class="btn primary" id="d-play">${icon("volume-2")} ${t("play")}</button><button class="btn ghost" id="d-slow">${icon("snail")} ${t("slow")}</button></div>` : ""}
         <input class="answer" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${t("typeAnswer")}" aria-label="${t("typeAnswer")}">`;
       const input = body.querySelector("input");
       if (q.t === "dict") {
@@ -110,10 +110,10 @@ export function runQuiz(root, questions, opts = {}) {
       body.innerHTML = `<div class="muted small">${t("tapWords")}</div><div class="order-line"></div><div class="order-pool"></div>`;
       const line = body.querySelector(".order-line"), poolEl = body.querySelector(".order-pool");
       const draw = () => {
-        line.innerHTML = picked.map((p, k) => `<button class="tile on" data-i="${k}">${esc(p.w)}</button>`).join("") || "&nbsp;";
-        poolEl.innerHTML = pool.map((p, k) => `<button class="tile" data-i="${k}">${esc(p.w)}</button>`).join("");
-        line.querySelectorAll(".tile").forEach(b => b.onclick = () => { if (answered) return; pool.push(picked.splice(+b.dataset.i, 1)[0]); draw(); });
-        poolEl.querySelectorAll(".tile").forEach(b => b.onclick = () => { if (answered) return; picked.push(pool.splice(+b.dataset.i, 1)[0]); draw(); });
+        line.innerHTML = picked.map((p, k) => `<button class="tile-w on" data-i="${k}">${esc(p.w)}</button>`).join("") || "&nbsp;";
+        poolEl.innerHTML = pool.map((p, k) => `<button class="tile-w" data-i="${k}">${esc(p.w)}</button>`).join("");
+        line.querySelectorAll(".tile-w").forEach(b => b.onclick = () => { if (answered) return; pool.push(picked.splice(+b.dataset.i, 1)[0]); draw(); });
+        poolEl.querySelectorAll(".tile-w").forEach(b => b.onclick = () => { if (answered) return; picked.push(pool.splice(+b.dataset.i, 1)[0]); draw(); });
         main.hidden = pool.length > 0;
       };
       draw();
@@ -124,11 +124,11 @@ export function runQuiz(root, questions, opts = {}) {
         finishQuestion(ok, typed);
       };
     } else if (q.t === "error") {
-      body.innerHTML = `<div class="muted small">${t("findError")}</div><div class="err-line">${q.parts.map((p, k) => `<button class="seg" data-k="${k}">${esc(p)}</button>`).join(" ")}</div>`;
-      body.querySelectorAll(".seg").forEach(b => b.onclick = () => {
+      body.innerHTML = `<div class="muted small">${t("findError")}</div><div class="err-line">${q.parts.map((p, k) => `<button class="eseg" data-k="${k}">${esc(p)}</button>`).join(" ")}</div>`;
+      body.querySelectorAll(".eseg").forEach(b => b.onclick = () => {
         if (answered) return;
         const k = +b.dataset.k;
-        body.querySelectorAll(".seg").forEach(x => x.disabled = true);
+        body.querySelectorAll(".eseg").forEach(x => x.disabled = true);
         body.querySelector(`[data-k="${q.a}"]`).classList.add("right");
         if (k !== q.a) b.classList.add("wrong");
         finishQuestion(k === q.a, q.parts[k]);

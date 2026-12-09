@@ -4,7 +4,7 @@ import { today, dayNumber } from "./util.js";
 const KEY = "eiu-state-v1";
 
 const DEFAULT = () => ({
-  settings: { lang: (navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "en", theme: "auto", fontSize: 100, rate: 0.95, voice: "", showZh: true },
+  settings: { lang: (navigator.language || "").toLowerCase().startsWith("zh") ? "zh" : "en", theme: "system", lightTheme: "classic", darkTheme: "midnight", fs: 18, rate: 0.95, voice: "", showZh: true },
   grammar: {},      // unitId -> { best, last, attempts, at }
   vocab: {},        // topicId -> { quizBest, at }
   srs: {},          // cardId -> { box, due (day number), reps, lapses }
@@ -16,13 +16,16 @@ const DEFAULT = () => ({
 });
 
 let state = load();
+export const isNewUser = !localStorage.getItem(KEY);
 
 function load() {
   try {
     const raw = JSON.parse(localStorage.getItem(KEY));
     if (raw && typeof raw === "object") {
       const d = DEFAULT();
-      return { ...d, ...raw, settings: { ...d.settings, ...(raw.settings || {}) } };
+      const st = { ...d, ...raw, settings: { ...d.settings, ...(raw.settings || {}) } };
+      if (st.settings.theme === "auto") st.settings.theme = "system";
+      return st;
     }
   } catch (e) { /* ignore */ }
   return DEFAULT();

@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>English Grammar &amp; Vocab</title>
-  <meta name="description" content="Offline English grammar and vocabulary practice: explanations, exercises, flashcards with spaced repetition, dictation and a PDF reader for your own books.">
-  <meta name="theme-color" content="#2f5bea" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#111827" media="(prefers-color-scheme: dark)">
+  <title>英语语法与词汇 · English Grammar &amp; Vocab</title>
+  <meta name="description" content="Offline English grammar and vocabulary practice by Woo Brothers: explanations, exercises, flashcards with spaced repetition, dictation and a reader for your own PDF books.">
+  <meta name="theme-color" content="#faf8f3" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#16171a" media="(prefers-color-scheme: dark)">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -14,27 +14,97 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="English">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="英语语法与词汇 · English Grammar & Vocab">
+  <meta property="og:url" content="https://bryanwoo988.github.io/English-/">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="modulepreload" href="js/app.js">
+  <script>
+    // Apply the theme before first paint to avoid a flash.
+    try {
+      const s = (JSON.parse(localStorage.getItem("eiu-state-v1") || "{}").settings) || {};
+      if (s.theme === "light" || s.theme === "dark") document.documentElement.dataset.theme = s.theme;
+      const dark = s.theme === "dark" || (s.theme !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
+      const looks = dark ? ["midnight", "oled", "slate", "grape"] : ["classic", "paper", "mint", "lavender"];
+      const want = dark ? s.darkTheme : s.lightTheme;
+      document.documentElement.dataset.palette = looks.includes(want) ? want : looks[0];
+      if (s.fs) document.documentElement.style.setProperty("--fs", s.fs + "px");
+    } catch (e) {}
+  </script>
+  <script>
+    /* Woo Brothers: count opens from the phone's home screen in GoatCounter (cookie-free, no personal data). */
+    (function () {
+      var APP = "english";
+      var KEY = "wb-home-opens-" + APP;
+      var home = navigator.standalone === true || (window.matchMedia &&
+        matchMedia("(display-mode: standalone), (display-mode: fullscreen), (display-mode: minimal-ui)").matches);
+      function read() { try { return Math.min(+localStorage.getItem(KEY) || 0, 50); } catch (e) { return 0; } }
+      function write(n) { try { if (n) localStorage.setItem(KEY, String(n)); else localStorage.removeItem(KEY); } catch (e) {} }
+      if (home) {
+        var fresh = true;
+        try { fresh = !sessionStorage.getItem(KEY); sessionStorage.setItem(KEY, "1"); } catch (e) {}
+        if (fresh) write(read() + 1);
+      }
+      var loading = false;
+      function send() {
+        var n = read();
+        if (!n) return;
+        var gc = window.goatcounter;
+        if (gc && gc.count) {
+          write(0);
+          for (var i = 0; i < n; i++) gc.count({ path: "home-" + APP, title: "Home screen: " + APP, event: true });
+          return;
+        }
+        if (loading || navigator.onLine === false) return;
+        loading = true;
+        var s = document.createElement("script");
+        s.async = true;
+        s.src = "https://gc.zgo.at/count.js";
+        s.setAttribute("data-goatcounter", "https://woobrothers.goatcounter.com/count");
+        s.setAttribute("data-goatcounter-settings", '{"no_onload":true,"no_events":true}');
+        s.onload = function () { loading = false; send(); };
+        s.onerror = function () { loading = false; s.remove(); };
+        document.head.appendChild(s);
+      }
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", send); else send();
+      addEventListener("online", send);
+    })();
+  </script>
+  <script src="whatsnew.js"></script>
 </head>
 <body>
-  <header class="topbar">
-    <button class="icon-btn" id="back" hidden aria-label="Back"><span data-icon="arrow-left"></span></button>
-    <h1 id="title">English Grammar &amp; Vocab</h1>
-    <a class="icon-btn" id="search-btn" href="#/search" aria-label="Search"><span data-icon="search"></span></a>
-    <a class="icon-btn" id="settings-btn" href="#/settings" aria-label="Settings"><span data-icon="settings"></span></a>
+  <header class="page-head" id="head">
+    <a class="page-back" id="back" hidden><span data-icon="chevron-left"></span><span id="back-label">返回</span></a>
+    <h1 id="title">英语语法与词汇</h1>
+    <div class="page-actions" id="actions"></div>
   </header>
 
-  <main id="view" aria-live="polite">
-    <noscript><div class="card">Please enable JavaScript to use this app.</div></noscript>
+  <main id="view" class="page-body" aria-live="polite">
+    <noscript><p>Please enable JavaScript to use this app.</p></noscript>
   </main>
 
-  <nav class="tabbar">
-    <a href="#/" data-tab="home"><span class="ti" data-icon="house"></span><span data-t="home">Home</span></a>
-    <a href="#/grammar" data-tab="grammar"><span class="ti" data-icon="book-open-text"></span><span data-t="grammar">Grammar</span></a>
-    <a href="#/vocab" data-tab="vocab"><span class="ti" data-icon="whole-word"></span><span data-t="vocab">Vocabulary</span></a>
-    <a href="#/review" data-tab="review"><span class="ti"><span data-icon="brain"></span><b id="due-badge" class="badge" hidden></b></span><span data-t="review">Review</span></a>
-    <a href="#/books" data-tab="books"><span class="ti" data-icon="library"></span><span data-t="books">Books</span></a>
+  <nav class="bottomnav" aria-label="Main">
+    <a href="#/" data-tab="home"><span data-icon="house"></span><span data-t="home">学习</span></a>
+    <a href="#/grammar" data-tab="grammar"><span data-icon="book-open-text"></span><span data-t="grammar">语法</span></a>
+    <a href="#/vocab" data-tab="vocab"><span data-icon="whole-word"></span><span data-t="vocab">词汇</span></a>
+    <a href="#/review" data-tab="review"><span class="nav-ico"><span data-icon="brain"></span><b id="due-badge" class="nav-badge" hidden></b></span><span data-t="review">复习</span></a>
+    <a href="#/settings" data-tab="settings"><span data-icon="settings"></span><span data-t="settings">设定</span></a>
   </nav>
+
+  <!-- Share this app (moved into Settings when it opens; in the page from the start so the link is always there) -->
+  <section id="share-static" class="set-group share-group" hidden>
+    <img class="qr" src="qr.svg" alt="QR code: bryanwoo988.github.io/English-" width="180" height="180">
+    <div class="hint" data-t="shareScan">用手机相机扫描此二维码即可打开应用。</div>
+    <div class="share-url">bryanwoo988.github.io/English-/</div>
+    <div class="share-btns">
+      <a class="btn primary" id="share-wa" href="https://wa.me/?text=https%3A%2F%2Fbryanwoo988.github.io%2FEnglish-%2F" target="_blank" rel="noopener" data-t="shareWhatsApp">通过 WhatsApp 分享</a>
+      <button class="btn" id="share-copy" type="button" data-t="copyLink">复制链接</button>
+      <button class="btn" id="share-more" type="button" data-t="shareMore">更多分享方式</button>
+    </div>
+    <p class="more-apps"><span data-t="moreApps">更多应用：</span><a href="https://woobrothers.my/">Woo Brothers · woobrothers.my</a></p>
+  </section>
+
+  <div class="welcome" id="welcome" hidden></div>
 
   <script type="module" src="js/app.js"></script>
 </body>

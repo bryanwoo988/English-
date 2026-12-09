@@ -1,0 +1,33 @@
+// Release notes, newest first. Every release that ships adds an entry at the top
+// and sets VERSION in sw.js to "v" + the version. Fixes bump the last digit,
+// new features the middle one.
+//   date: the release day in Malaysia (UTC+8); at: the moment it went live, in UTC.
+export const RELEASES = [
+  { v: "1.2.0", date: "2026-12-09", at: "2026-12-09T02:45:00Z", notes: {
+    zh: [
+      "全新界面：版面、颜色和设定页与「圣经」App 一致。",
+      "新增 8 种外观：浅色（经典、纸张、薄荷、薰衣草）和深色（午夜、纯黑 OLED、石板、葡萄），可跟随手机自动切换。",
+      "新增字体大小调整，带预览。",
+      "语法和词汇页面加入搜索栏和分类筛选。",
+      "新增「分享此应用」：二维码、WhatsApp 分享和复制链接。",
+      "每次更新后会显示「更新了什么」；有新版本时会先询问再更新。"
+    ],
+    en: [
+      "New look: the layout, colours and settings now match the Bible app.",
+      "8 appearance themes: light (Classic, Paper, Mint, Lavender) and dark (Midnight, OLED Black, Slate, Grape), with automatic switching that follows your phone.",
+      "Text size setting with a live preview.",
+      "Search bar and category filter on the Grammar and Vocabulary pages.",
+      "Share this app: QR code, WhatsApp and copy link.",
+      "After each update the app shows what changed, and asks before installing a new version."
+    ]
+  } },
+  { v: "1.1.0", date: "2026-12-09", notes: {
+    zh: ["图标换成统一的线条风格。", "App 图标改为「English」。"],
+    en: ["Icons now use one consistent line style.", "The app icon now says “English”."]
+  } },
+  { v: "1.0.0", date: "2026-12-09", notes: {
+    zh: ["第一版：31 个语法单元、19 个词汇主题、闪卡复习、错题本、水平测试、听写和 PDF 书架。"],
+    en: ["First release: 31 grammar units, 19 vocabulary topics, flashcard review, mistake log, placement test, dictation and a PDF library."]
+  } }
+];
+export const APP_VERSION = RELEASES[0].v;
