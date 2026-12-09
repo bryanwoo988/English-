@@ -1,12 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <defs>
-    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#3d6cff"/>
-      <stop offset="1" stop-color="#1f3fb8"/>
-    </linearGradient>
-  </defs>
-  <rect width="512" height="512" rx="112" fill="url(#g)"/>
-  <path d="M120 150h120c22 0 36 10 36 30v202c0-16-14-26-36-26H120z" fill="#fff" opacity=".95"/>
-  <path d="M392 150H292c-10 0-16 6-16 16v216c0-16 14-26 36-26h80z" fill="#dfe7ff"/>
-  <text x="256" y="278" font-family="Georgia, 'Times New Roman', serif" font-size="66" font-weight="700" fill="#1f3fb8" text-anchor="middle" textLength="232" lengthAdjust="spacingAndGlyphs">English</text>
+  <rect width="512" height="512" rx="112" fill="#f4efe3"/>
+  <!-- cover: lighter left half, darker right half (same flat style as the Bible app) -->
+  <path d="M132 52h124v330H104V80c0-15 13-28 28-28z" fill="#b07a45"/>
+  <path d="M256 52h124c15 0 28 13 28 28v302H256z" fill="#8a5a2b"/>
+  <!-- pages -->
+  <path d="M104 384c0-30 22-54 52-54h252v106H156c-30 0-52-22-52-52z" fill="#6f4520"/>
+  <path d="M136 384c0-15 12-26 26-26h94v52h-94c-14 0-26-11-26-26z" fill="#fbf7f0"/>
+  <path d="M256 358h152v52H256z" fill="#ece3d3"/>
+  <!-- title -->
+  <text x="256" y="208" font-family="Georgia, 'Times New Roman', serif" font-size="70" font-weight="700" fill="#fbf3e2" text-anchor="middle" textLength="236" lengthAdjust="spacingAndGlyphs">English</text>
+  <rect x="196" y="236" width="120" height="8" rx="4" fill="#f2c879"/>
+  <!-- bookmark -->
+  <path d="M168 380h48v76l-24-16-24 16z" fill="#e2725b"/>
+  <path d="M192 380h24v76l-24-16z" fill="#d1584a"/>
 </svg>

@@ -3,6 +3,10 @@
 // new features the middle one.
 //   date: the release day in Malaysia (UTC+8); at: the moment it went live, in UTC.
 export const RELEASES = [
+  { v: "1.2.1", date: "2026-12-09", at: "2026-12-09T02:51:00Z", notes: {
+    zh: ["新的应用图标：和「圣经」App 同一风格的书本图标。"],
+    en: ["New app icon: a book in the same style as the Bible app."]
+  } },
   { v: "1.2.0", date: "2026-12-09", at: "2026-12-09T02:45:00Z", notes: {
     zh: [
       "全新界面：版面、颜色和设定页与「圣经」App 一致。",
