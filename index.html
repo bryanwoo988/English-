@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>English Grammar &amp; Vocab</title>
+  <meta name="description" content="Offline English grammar and vocabulary practice: explanations, exercises, flashcards with spaced repetition, dictation and a PDF reader for your own books.">
+  <meta name="theme-color" content="#2f5bea" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#111827" media="(prefers-color-scheme: dark)">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="English">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <button class="icon-btn" id="back" hidden aria-label="Back">←</button>
+    <h1 id="title">English Grammar &amp; Vocab</h1>
+    <a class="icon-btn" id="search-btn" href="#/search" aria-label="Search">🔍</a>
+    <a class="icon-btn" id="settings-btn" href="#/settings" aria-label="Settings">⚙️</a>
+  </header>
+
+  <main id="view" aria-live="polite">
+    <noscript><div class="card">Please enable JavaScript to use this app.</div></noscript>
+  </main>
+
+  <nav class="tabbar">
+    <a href="#/" data-tab="home"><span class="ti">🏠</span><span data-t="home">Home</span></a>
+    <a href="#/grammar" data-tab="grammar"><span class="ti">📐</span><span data-t="grammar">Grammar</span></a>
+    <a href="#/vocab" data-tab="vocab"><span class="ti">🔤</span><span data-t="vocab">Vocabulary</span></a>
+    <a href="#/review" data-tab="review"><span class="ti">🧠<b id="due-badge" class="badge" hidden></b></span><span data-t="review">Review</span></a>
+    <a href="#/books" data-tab="books"><span class="ti">📚</span><span data-t="books">Books</span></a>
+  </nav>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

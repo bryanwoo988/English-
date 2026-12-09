@@ -1,0 +1,44 @@
+{
+  "format": "eiu-pack",
+  "version": "1.0",
+  "id": "sample-pack",
+  "name": "Sample pack: question words and airport English",
+  "author": "Example",
+  "categories": [
+    { "id": "sample", "en": "Sample pack", "zh": "示例内容包" }
+  ],
+  "grammar": [
+    {
+      "id": "sample-question-words",
+      "cat": "sample",
+      "title": "Question words",
+      "hint": "who / what / where / when / why / how",
+      "zh": "特殊疑问词用于询问具体信息：who 人，what 事物，where 地点，when 时间，why 原因，how 方式。",
+      "bookUnits": [49],
+      "points": [
+        { "h": "Asking for information", "p": "Put the question word first, then the auxiliary verb, then the subject.", "ex": ["Where do you work?", "Why are you laughing?"] },
+        { "h": "Subject questions", "p": "When who/what is the subject, don't use do/does/did.", "ex": ["Who called you? (not Who did call you?)"] }
+      ],
+      "ex": [
+        { "t": "mc", "q": "___ is your birthday? — In May.", "o": ["Where", "When", "Who"], "a": 1, "e": "Asking about time → when." },
+        { "t": "fill", "q": "___ much does this cost?", "a": ["How"], "e": "How much …? asks about price." },
+        { "t": "order", "words": "where did you buy that jacket", "e": "Question word + did + subject + base verb." },
+        { "t": "error", "parts": ["Who", "did break", "the window", "?"], "a": 1, "fix": "broke", "e": "'Who' is the subject, so no 'did'." }
+      ]
+    }
+  ],
+  "vocab": [
+    {
+      "id": "sample-airport",
+      "en": "At the airport",
+      "zh": "在机场",
+      "icon": "🛫",
+      "words": [
+        { "w": "boarding pass", "pos": "n", "zh": "登机牌", "def": "a card that lets you get on a plane", "ex": "Please have your boarding pass ready." },
+        { "w": "gate", "pos": "n", "zh": "登机口", "def": "the place where you get on the plane", "ex": "Our flight leaves from gate 12." },
+        { "w": "security", "pos": "n", "zh": "安检", "def": "the area where bags and people are checked", "ex": "It took us forty minutes to get through security." },
+        { "w": "take off", "pos": "phr v", "zh": "起飞", "def": "(of a plane) to leave the ground", "ex": "The plane will take off in ten minutes." }
+      ]
+    }
+  ]
+}
