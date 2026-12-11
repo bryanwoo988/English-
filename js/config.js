@@ -1,13 +1,13 @@
 // App settings that are not part of the code itself.
 
-// Sign in with Google and progress sync, through Firebase.
-// Paste the firebaseConfig object from the Firebase console here
-// (Project settings > General > Your apps > Web app > SDK setup and configuration > Config).
-// These values are public by design: what protects the data is the Firestore rules in the README.
-// While apiKey is the placeholder, the Account section stays hidden and the app works as before.
+// Sign in with Google and progress sync, through Firebase (project english-988).
+// These values come from the Firebase console (Project settings > General > Your apps > Web app).
+// They are public by design: what protects the data is the Firestore rules in the README.
 export const FIREBASE_CONFIG = {
-  apiKey: "PASTE_YOUR_API_KEY_HERE",
-  authDomain: "your-project-id.firebaseapp.com",
-  projectId: "your-project-id",
-  appId: "PASTE_YOUR_APP_ID_HERE"
+  apiKey: "AIzaSyD5qemrvgqnbTq-Ll8Vcw3If8OuU0sZBqs",
+  authDomain: "english-988.firebaseapp.com",
+  projectId: "english-988",
+  storageBucket: "english-988.firebasestorage.app",
+  messagingSenderId: "897413156924",
+  appId: "1:897413156924:web:e09bf4e9ca7600b9163339"
 };
