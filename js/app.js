@@ -789,6 +789,19 @@ function showWelcome() {
   el.hidden = false;
 }
 
+// Signed in: the Settings tab shows the person's Google picture (or initial) instead of the gear.
+function navAvatar() {
+  const slot = $('.bottomnav a[data-tab="settings"] [data-icon]');
+  if (!slot) return;
+  const u = A.isConfigured() ? A.user() : null;
+  const gear = () => { slot.innerHTML = icon("settings"); };
+  if (!u) { gear(); return; }
+  const initial = esc((u.name || u.email || "?").trim().charAt(0).toUpperCase());
+  slot.innerHTML = `<span class="nav-av"><b>${initial}</b>${u.picture ? `<img src="${esc(u.picture)}" alt="" referrerpolicy="no-referrer">` : ""}</span>`;
+  const img = $("img", slot);
+  if (img) img.onerror = () => img.remove();
+}
+
 // ---------- app shell ----------
 function applySettings() {
   const s = S.settings();
@@ -842,6 +855,8 @@ onSystemThemeChange(() => applySettings());
 await loadContent();
 // Sign-in and progress sync (only when Firebase is set up in js/config.js).
 A.start();
+navAvatar();
+A.onChange(navAvatar);
 A.onRemote(() => {
   // New progress from another device: redraw list pages, but never interrupt a quiz or the reader.
   const path = location.hash.slice(1).split("?")[0];

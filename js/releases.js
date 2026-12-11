@@ -3,6 +3,10 @@
 // new features the middle one.
 //   date: the release day in Malaysia (UTC+8); at: the moment it went live, in UTC.
 export const RELEASES = [
+  { v: "1.3.1", date: "2026-12-11", notes: {
+    zh: ["登录后，底部的「设定」按钮会显示你的 Google 头像。"],
+    en: ["When you're signed in, the Settings button at the bottom shows your Google picture."]
+  } },
   { v: "1.3.0", date: "2026-12-11", notes: {
     zh: ["新增 Google 登录：在设定里用 Google 账户登录后，学习进度会自动同步，换手机或在电脑上也能接着学。不登录也能照常使用。"],
     en: ["Sign in with Google: sign in from Settings and your progress syncs, so you can carry on from another phone or a computer. Signing in is optional."]
