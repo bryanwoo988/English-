@@ -1,87 +1,205 @@
-// Sign in with Google (Google Identity Services, all in the browser).
-// Signing in only shows who is using the app: the name, email and picture
-// from the Google account. Progress still lives in this browser, and the app
-// works the same signed in, signed out or offline.
-import { GOOGLE_CLIENT_ID } from "./config.js";
+// Sign in with Google and sync progress across devices, through Firebase.
+// Firebase Authentication signs people in; each person's progress is one
+// Firestore document, users/{uid}, that only they can read and write.
+// Everything still works signed out and offline: progress always lives in this
+// browser first, and sync catches up whenever the device is online.
+// Settings (theme, text size, voice…) stay per device and are not synced.
+import { FIREBASE_CONFIG } from "./config.js";
+import * as S from "./store.js";
 
-const KEY = "eiu-account-v1";
-const GIS_SRC = "https://accounts.google.com/gsi/client";
+const PROFILE_KEY = "eiu-account-v1";   // { uid, name, email, picture } of the signed-in user
+const SYNC_KEY = "eiu-sync-v1";         // { uid, syncedAt, dirty }
+const REDIRECT_KEY = "eiu-auth-redirect";
+const SDK = "../vendor/firebase/firebase.mjs";
 
-export const isConfigured = () =>
-  /\.apps\.googleusercontent\.com$/.test(GOOGLE_CLIENT_ID) && !GOOGLE_CLIENT_ID.startsWith("PASTE_");
+export const isConfigured = () => {
+  const k = FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey;
+  return typeof k === "string" && k.length > 10 && !k.startsWith("PASTE_") && !!FIREBASE_CONFIG.projectId;
+};
 
-// The signed-in user, kept between visits: { name, email, picture, sub, at } or null.
-export function user() {
-  try { const u = JSON.parse(localStorage.getItem(KEY)); return u && u.sub ? u : null; } catch (e) { return null; }
-}
+// ---- small stores ----
+function read(key) { try { return JSON.parse(localStorage.getItem(key)) || null; } catch (e) { return null; } }
+function write(key, v) { if (v) localStorage.setItem(key, JSON.stringify(v)); else localStorage.removeItem(key); }
 
-const listeners = new Set();
-export function onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
-const changed = () => listeners.forEach(fn => { try { fn(user()); } catch (e) { /* ignore */ } });
+export function user() { const u = read(PROFILE_KEY); return u && u.uid ? u : null; }
+const meta = () => read(SYNC_KEY) || {};
 
-// Read the profile out of Google's ID token. Only the profile is kept, never the token.
-function profileFrom(credential) {
-  const part = credential.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
-  const json = decodeURIComponent(atob(part).split("").map(c => "%" + c.charCodeAt(0).toString(16).padStart(2, "0")).join(""));
-  const p = JSON.parse(json);
-  if (p.aud !== GOOGLE_CLIENT_ID) throw new Error("Sign-in was for another app");
-  return { sub: p.sub, name: p.name || p.email || "", email: p.email || "", picture: p.picture || "", at: Date.now() };
-}
+// ---- events ----
+const subs = { user: new Set(), status: new Set(), remote: new Set() };
+const on = (kind, fn) => { subs[kind].add(fn); return () => subs[kind].delete(fn); };
+const emit = (kind, v) => subs[kind].forEach(fn => { try { fn(v); } catch (e) { /* ignore */ } });
+export const onChange = fn => on("user", fn);       // signed in or out
+export const onStatus = fn => on("status", fn);     // sync status changed
+export const onRemote = fn => on("remote", fn);     // progress changed by sync
 
-let gisPromise = null;
-function loadGis() {
-  if (window.google?.accounts?.id) return Promise.resolve(window.google);
-  if (!gisPromise) gisPromise = new Promise((resolve, reject) => {
-    const s = document.createElement("script");
-    s.src = GIS_SRC; s.async = true; s.defer = true;
-    s.onload = () => window.google?.accounts?.id ? resolve(window.google) : reject(new Error("Google sign-in did not load"));
-    s.onerror = () => { gisPromise = null; s.remove(); reject(new Error("Google sign-in did not load")); };
-    document.head.appendChild(s);
-  });
-  return gisPromise;
-}
+// idle | syncing | synced | offline | error
+let status = { state: "idle", at: 0 };
+export const syncStatus = () => status;
+function setStatus(state) { status = { state, at: Date.now() }; emit("status", status); }
 
-let initialised = false;
-let onError = null;
-async function ready() {
-  const google = await loadGis();
-  if (!initialised) {
-    google.accounts.id.initialize({
-      client_id: GOOGLE_CLIENT_ID,
-      auto_select: false,
-      cancel_on_tap_outside: true,
-      callback: res => {
-        try {
-          localStorage.setItem(KEY, JSON.stringify(profileFrom(res.credential)));
-          changed();
-        } catch (e) { onError && onError(e); }
-      }
+// ---- Firebase, loaded only when needed ----
+let fbp = null, fb = null, auth = null, db = null;
+function firebase() {
+  if (!fbp) fbp = import(SDK).then(m => {
+    fb = m;
+    const app = m.initializeApp(FIREBASE_CONFIG);
+    auth = m.initializeAuth(app, {
+      persistence: [m.indexedDBLocalPersistence, m.browserLocalPersistence],
+      popupRedirectResolver: m.browserPopupRedirectResolver
     });
-    initialised = true;
+    db = m.getFirestore(app);
+    m.onAuthStateChanged(auth, onAuth);
+    if (sessionStorage.getItem(REDIRECT_KEY)) {
+      sessionStorage.removeItem(REDIRECT_KEY);
+      m.getRedirectResult(auth).catch(e => console.warn("Sign-in:", e.code || e));
+    }
+    return m;
+  }).catch(e => { fbp = null; throw e; });
+  return fbp;
+}
+
+function onAuth(u) {
+  const had = user();
+  if (u) {
+    const p = { uid: u.uid, name: u.displayName || u.email || "", email: u.email || "", picture: u.photoURL || "" };
+    write(PROFILE_KEY, p);
+    if (!had || had.uid !== p.uid || had.name !== p.name || had.picture !== p.picture) emit("user", p);
+    sync();
+  } else if (had) {
+    // Signed out, or the sign-in ended on Google's side.
+    write(PROFILE_KEY, null);
+    write(SYNC_KEY, null);
+    setStatus("idle");
+    emit("user", null);
   }
-  return google;
 }
 
-// Draw Google's own "Sign in with Google" button into el.
-export async function renderButton(el, { lang = "en", dark = false, onFail } = {}) {
-  onError = onFail || null;
-  const google = await ready();
-  el.innerHTML = "";
-  google.accounts.id.renderButton(el, {
-    type: "standard",
-    theme: dark ? "filled_black" : "outline",
-    size: "large",
-    shape: "pill",
-    text: "signin_with",
-    logo_alignment: "left",
-    width: Math.min(360, Math.max(200, Math.floor(el.clientWidth || 300))),
-    locale: lang === "zh" ? "zh_CN" : "en"
+// ---- signing in and out ----
+export async function signIn() {
+  const m = await firebase();
+  const provider = new m.GoogleAuthProvider();
+  provider.setCustomParameters({ prompt: "select_account" });
+  try {
+    await m.signInWithPopup(auth, provider);
+  } catch (e) {
+    const code = e && e.code;
+    if (code === "auth/popup-closed-by-user" || code === "auth/cancelled-popup-request") return;
+    if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
+      sessionStorage.setItem(REDIRECT_KEY, "1");
+      await m.signInWithRedirect(auth, provider);
+      return;
+    }
+    throw e;
+  }
+}
+
+// Progress stays on this device after signing out.
+export async function signOut() {
+  if (auth && auth.currentUser && meta().dirty) { try { await Promise.race([sync(), wait(4000)]); } catch (e) { /* ignore */ } }
+  try { if (auth) await fb.signOut(auth); } catch (e) { /* ignore */ }
+  if (user()) onAuth(null);
+}
+const wait = ms => new Promise(r => setTimeout(r, ms));
+
+// ---- sync ----
+let rev = 0;          // bumps on every local change, so a change made during an upload isn't lost
+let busy = null, again = false, timer = null;
+
+const online = () => navigator.onLine !== false;
+
+// Pull the account's progress, combine it with this device's, and send back what's newer.
+export function sync() {
+  if (!auth || !auth.currentUser) return Promise.resolve();
+  if (!online()) { setStatus("offline"); return Promise.resolve(); }
+  if (busy) { again = true; return busy; }
+  busy = run().finally(() => { busy = null; if (again) { again = false; sync(); } });
+  return busy;
+}
+
+async function run() {
+  const uid = auth.currentUser.uid;
+  const ref = fb.doc(db, "users", uid);
+  setStatus("syncing");
+  try {
+    const snap = await fb.getDoc(ref);
+    const m = meta();
+    const fresh = m.uid !== uid;                       // first sync of this account on this device
+    const dirty = fresh ? hasProgress(S.progress()) : !!m.dirty;
+    let send = dirty;
+    if (snap.exists()) {
+      const r = snap.data();
+      const at = +r.updatedAt || 0;
+      if (fresh || at > (+m.syncedAt || 0)) {
+        let remote = null;
+        try { remote = JSON.parse(r.progress); } catch (e) { /* unreadable: keep ours */ }
+        if (remote && typeof remote === "object") {
+          S.setProgress(dirty ? merge(S.progress(), remote) : remote);
+          emit("remote");
+        }
+        if (!dirty) write(SYNC_KEY, { uid, syncedAt: at, dirty: false });
+      }
+    } else {
+      send = true;
+    }
+    if (send) {
+      const mine = rev;
+      const at = Math.max(Date.now(), (+meta().syncedAt || 0) + 1);
+      await fb.setDoc(ref, { progress: JSON.stringify(S.progress()), updatedAt: at, app: "english" });
+      write(SYNC_KEY, { uid, syncedAt: at, dirty: rev !== mine });
+    }
+    setStatus("synced");
+  } catch (e) {
+    console.warn("Sync:", e.code || e);
+    setStatus(online() ? "error" : "offline");
+  }
+}
+
+function hasProgress(p) {
+  return ["grammar", "vocab", "srs", "mistakes", "activity"].some(k => p[k] && Object.keys(p[k]).length) || !!p.placement;
+}
+
+// Combine two copies of progress without losing work from either.
+export function merge(a, b) {
+  a = a || {}; b = b || {};
+  const out = {};
+  const byKey = (x, y, pick) => {
+    const r = { ...(x || {}) };
+    for (const k in y || {}) r[k] = k in r ? pick(r[k], y[k]) : y[k];
+    return r;
+  };
+  out.grammar = byKey(a.grammar, b.grammar, (x, y) => {
+    const later = (y.at || 0) > (x.at || 0) ? y : x;
+    return { ...later, best: Math.max(x.best || 0, y.best || 0), attempts: Math.max(x.attempts || 0, y.attempts || 0) };
   });
+  out.vocab = byKey(a.vocab, b.vocab, (x, y) => ({ ...x, ...y, quizBest: Math.max(x.quizBest || 0, y.quizBest || 0), at: Math.max(x.at || 0, y.at || 0) }));
+  out.srs = byKey(a.srs, b.srs, (x, y) => (y.reps || 0) > (x.reps || 0) || ((y.reps || 0) === (x.reps || 0) && (y.due || 0) > (x.due || 0)) ? y : x);
+  out.mistakes = byKey(a.mistakes, b.mistakes, (x, y) => (y.at || 0) > (x.at || 0) ? y : x);
+  out.activity = byKey(a.activity, b.activity, (x, y) => Math.max(x || 0, y || 0));
+  const sa = a.streak || {}, sb = b.streak || {};
+  out.streak = (sb.last || 0) > (sa.last || 0) ? sb : (sb.last || 0) < (sa.last || 0) ? sa : { last: sa.last ?? sb.last ?? null, count: Math.max(sa.count || 0, sb.count || 0) };
+  out.last = a.last || b.last || null;
+  const pa = a.placement, pb = b.placement;
+  out.placement = pa && pb ? (String(pb.date) > String(pa.date) ? pb : pa) : pa || pb || null;
+  return out;
 }
 
-// Forget the user on this device. Google won't sign them back in by itself.
-export function signOut() {
-  localStorage.removeItem(KEY);
-  try { window.google?.accounts?.id?.disableAutoSelect(); } catch (e) { /* ignore */ }
-  changed();
+// ---- start-up ----
+export function start() {
+  if (!isConfigured()) return;
+  S.onSave(() => {
+    rev++;
+    const m = meta();
+    if (!m.dirty) write(SYNC_KEY, { ...m, dirty: true });
+    if (auth && auth.currentUser) { clearTimeout(timer); timer = setTimeout(sync, 4000); }
+  });
+  // Signed in before, or coming back from a sign-in redirect: load Firebase in the background.
+  if ((user() || sessionStorage.getItem(REDIRECT_KEY)) && online()) firebase().catch(() => setStatus("offline"));
+  addEventListener("online", () => { if (user()) firebase().then(() => sync()).catch(() => {}); });
+  addEventListener("offline", () => { if (user()) setStatus("offline"); });
+  document.addEventListener("visibilitychange", () => {
+    if (!user() || !auth) return;
+    if (document.hidden) { if (meta().dirty) { clearTimeout(timer); sync(); } }
+    else sync();
+  });
+  if (user() && !online()) setStatus("offline");
 }
