@@ -177,6 +177,9 @@ export function merge(a, b) {
   out.activity = byKey(a.activity, b.activity, (x, y) => Math.max(x || 0, y || 0));
   const sa = a.streak || {}, sb = b.streak || {};
   out.streak = (sb.last || 0) > (sa.last || 0) ? sb : (sb.last || 0) < (sa.last || 0) ? sa : { last: sa.last ?? sb.last ?? null, count: Math.max(sa.count || 0, sb.count || 0) };
+  out.mywords = byKey(a.mywords, b.mywords, (x, y) => (y.at || 0) > (x.at || 0) ? y : x);
+  // A word deleted on one device leaves its review card on the other; drop it.
+  for (const k in out.mywords) if (out.mywords[k]?.del) delete out.srs[`m|${k}`];
   out.last = a.last || b.last || null;
   const pa = a.placement, pb = b.placement;
   out.placement = pa && pb ? (String(pb.date) > String(pa.date) ? pb : pa) : pa || pb || null;

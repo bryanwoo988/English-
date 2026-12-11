@@ -12,7 +12,8 @@ const DEFAULT = () => ({
   streak: { last: null, count: 0 },
   activity: {},     // yyyy-mm-dd -> answers
   last: null,       // { hash, title }
-  placement: null   // { date, score, total, recommend: [] }
+  placement: null,  // { date, score, total, recommend: [] }
+  mywords: {}       // lower-case word -> { w, zh, ex, src, at } or { del: true, at } once deleted
 });
 
 let state = load();
@@ -43,7 +44,7 @@ export function settings() { return state.settings; }
 export function setSetting(k, v) { state.settings[k] = v; save({ quiet: true }); }
 
 // Progress is everything but the settings, which stay per device. This is what sync sends.
-export const PROGRESS_KEYS = ["grammar", "vocab", "srs", "mistakes", "streak", "activity", "last", "placement"];
+export const PROGRESS_KEYS = ["grammar", "vocab", "srs", "mistakes", "streak", "activity", "last", "placement", "mywords"];
 export function progress() {
   const p = {};
   for (const k of PROGRESS_KEYS) p[k] = state[k];
@@ -106,6 +107,33 @@ export function addMistake(key, src, q) {
 }
 export function removeMistake(key) { delete state.mistakes[key]; save(); }
 export function clearMistakes() { state.mistakes = {}; save(); }
+
+// ---- My word list (words the user saved from their books or typed in) ----
+export const myKey = w => String(w || "").trim().toLowerCase();
+export const myCardId = w => `m|${myKey(w)}`;
+export function myWords() {
+  return Object.values(state.mywords || {}).filter(x => x && !x.del && x.w).sort((a, b) => (b.at || 0) - (a.at || 0));
+}
+export function myWord(w) { const x = (state.mywords || {})[myKey(w)]; return x && !x.del ? x : null; }
+// Adds or updates a word and puts it in the review schedule.
+export function myWordSave({ w, zh = "", ex = "", src = "", keepEmpty = false }) {
+  const k = myKey(w);
+  if (!k) return null;
+  state.mywords = state.mywords || {};
+  const old = myWord(k);
+  const x = { w: String(w).trim(), zh: String(zh).trim(), ex: ex || old?.ex || "", src: src || old?.src || "", at: Date.now() };
+  if (old && !x.zh && !keepEmpty) x.zh = old.zh || "";
+  state.mywords[k] = x;
+  if (!state.srs[myCardId(k)]) state.srs[myCardId(k)] = { box: 0, due: dayNumber(), reps: 0, lapses: 0 };
+  save();
+  return x;
+}
+export function myWordDelete(w) {
+  const k = myKey(w);
+  state.mywords[k] = { del: true, at: Date.now() };
+  delete state.srs[myCardId(k)];
+  save();
+}
 
 // ---- Spaced repetition (simple Leitner boxes) ----
 const INTERVALS = [0, 1, 3, 7, 14, 30, 60, 120];

@@ -12,6 +12,7 @@ An installable, offline-first web app for practising intermediate English gramma
 - **Dictation:** listen to sentences (browser text-to-speech) and type them.
 - **Mixed practice and search** across all content.
 - **Book reader:** import your own PDF books. They are stored only in the browser (IndexedDB), read offline, and support jump-to-unit and bookmarks. Grammar units link to the matching units of your book.
+- **My words:** in the book reader, tap a word to save it with the sentence it came from and an optional meaning. Saved words go into spaced repetition and sync with your account. Pages that are scanned pictures have no text to tap, so words can also be typed in on the My words page.
 - **Content packs:** add or replace units and word lists by importing a JSON file (see [docs/content-pack.md](docs/content-pack.md)).
 - **Sign in with Google (optional):** sign in from Settings and your progress syncs across your phones and computers through Firebase. The app works the same without signing in and offline.
 - **Progress and settings:** streak, per-unit best scores, export/import of progress, dark mode, text size, speech speed and voice.

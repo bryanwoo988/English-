@@ -477,3 +477,28 @@ body.reading { padding-bottom: 0; }
   .tiles { grid-template-columns: repeat(4, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Reader: tap a word to save it to My words */
+.reader-sheet { position: relative; display: inline-block; line-height: 0; }
+.reader-sheet canvas { cursor: text; }
+.word-hl { position: absolute; background: rgba(255, 200, 0, 0.35); border-radius: 3px; pointer-events: none; }
+.word-pop { position: absolute; left: 8px; right: 8px; bottom: calc(var(--safe-b) + 62px); max-width: 560px; margin: 0 auto; z-index: 5;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.word-pop[hidden] { display: none; }
+.wp-head { display: flex; align-items: center; gap: 6px; }
+.wp-head .sp { flex: 1; }
+.wp-w { font-family: var(--serif); font-size: 22px; font-weight: 700; }
+.wp-base { color: var(--muted); font-size: 14px; }
+.wp-known { color: var(--accent); font-size: 15px; }
+.wp-ex { font-family: var(--serif); font-style: italic; color: var(--text-2); font-size: 15px; line-height: 1.5; max-height: 6em; overflow: auto; }
+.wp-ex b { font-style: normal; color: var(--text); background: var(--accent-soft); border-radius: 3px; padding: 0 2px; }
+.word-pop input, .mw-form input { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font-size: 16px; }
+.wp-acts { display: flex; gap: 8px; justify-content: flex-end; }
+.wp-acts .btn { display: inline-flex; align-items: center; gap: 5px; }
+
+/* My words page */
+.mw-form { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.mw-form .row2 { display: flex; gap: 8px; }
+.mw-form .row2 .btn { flex: none; display: inline-flex; align-items: center; gap: 5px; }
+.word .src { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+.word .tools { display: flex; flex-direction: column; align-items: center; }

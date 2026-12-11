@@ -1,8 +1,10 @@
 // In-app PDF reader for books the user imports. Files stay in IndexedDB on the device.
-import { idb } from "./store.js";
+import { idb, myWord, myWordSave } from "./store.js";
 import { esc, toast } from "./util.js";
 import { t } from "./i18n.js";
 import { icon } from "./icons.js";
+import { content } from "./content.js";
+import { speak, canSpeak } from "./speech.js";
 
 let pdfjs;
 async function lib() {
@@ -64,7 +66,8 @@ export async function openReader(root, id, startPage) {
         <button class="icon-btn" id="r-menu" title="${t("settings")}">${icon("ellipsis")}</button>
       </div>
       <div class="reader-panel" hidden></div>
-      <div class="reader-stage"><canvas></canvas></div>
+      <div class="reader-stage"><div class="reader-sheet"><canvas></canvas><span class="word-hl" hidden></span></div></div>
+      <div class="word-pop" hidden></div>
       <div class="reader-nav">
         <button class="icon-btn" id="r-prev" aria-label="Previous">${icon("chevron-left")}</button>
         <div class="reader-page"><input id="r-page" type="number" min="1" max="${doc.numPages}" inputmode="numeric"> / ${doc.numPages} <span id="r-unit" class="muted small"></span></div>
@@ -77,6 +80,9 @@ export async function openReader(root, id, startPage) {
   const canvas = root.querySelector("canvas");
   const pageInput = root.querySelector("#r-page");
   const panel = root.querySelector(".reader-panel");
+  const hl = root.querySelector(".word-hl");
+  const pop = root.querySelector(".word-pop");
+  let words = null; // text on the current page, for tapping words: { items, text }
 
   async function draw() {
     pageInput.value = page;
@@ -94,7 +100,58 @@ export async function openReader(root, id, startPage) {
     canvas.width = vp.width; canvas.height = vp.height;
     canvas.style.width = vp.width / dpr + "px"; canvas.style.height = vp.height / dpr + "px";
     task = pg.render({ canvasContext: canvas.getContext("2d"), viewport: vp });
+    closePop();
+    words = null;
+    const shown = page;
+    pageText(p, pg, pg.getViewport({ scale })).then(w => { if (page === shown) words = w; }).catch(() => {});
     try { await task.promise; } catch (e) { /* cancelled */ }
+  }
+
+  // ---- Tap a word to add it to My words ----
+  function closePop() { pop.hidden = true; pop.innerHTML = ""; hl.hidden = true; }
+  canvas.addEventListener("click", e => {
+    const r = canvas.getBoundingClientRect();
+    const x = e.clientX - r.left, y = e.clientY - r.top;
+    if (!words) return;
+    if (!words.items.length) { toast(t("noTextOnPage"), 3500); return; }
+    const hit = wordAt(words, x, y);
+    if (!hit) { closePop(); return; }
+    Object.assign(hl.style, { left: hit.box.x + "px", top: hit.box.y + "px", width: hit.box.w + "px", height: hit.box.h + "px" });
+    hl.hidden = false;
+    showWord(hit);
+  });
+  function showWord(hit) {
+    const w = cleanWord(hit.word, hit.sentence);
+    const known = builtIn(w);
+    const mine = myWord(w) || (known && myWord(known.w));
+    const ex = hit.sentence;
+    const exHtml = esc(ex).replace(new RegExp(`\\b(${escRe(esc(hit.word))})\\b`), "<b>$1</b>");
+    pop.innerHTML = `
+      <div class="wp-head">
+        <span class="wp-w">${esc(w)}</span>${known && known.w.toLowerCase() !== w.toLowerCase() ? `<span class="wp-base">← ${esc(known.w)}</span>` : ""}
+        ${canSpeak() ? `<button class="say" id="wp-say" aria-label="${t("play")}">${icon("volume-2")}</button>` : ""}
+        <span class="sp"></span>
+        <button class="icon-btn" id="wp-x" aria-label="${t("close")}">${icon("x")}</button>
+      </div>
+      ${known ? `<div class="wp-known">${esc([known.pos, known.zh, known.def].filter(Boolean).join(" · "))}</div>` : ""}
+      ${ex ? `<div class="wp-ex">${exHtml}</div>` : ""}
+      <input id="wp-zh" type="text" autocomplete="off" enterkeyhint="done" placeholder="${esc(t("meaningPh"))}" value="${esc(mine?.zh || known?.zh || "")}">
+      <div class="wp-acts">
+        <a class="btn ghost small" target="_blank" rel="noopener" href="https://dictionary.cambridge.org/dictionary/english-chinese-simplified/${encodeURIComponent((known ? known.w : w).toLowerCase())}">${icon("search")} ${t("lookUp")}</a>
+        <button class="btn primary small" id="wp-add">${mine ? icon("check") + " " + t("updateWord") : icon("plus") + " " + t("addToMyWords")}</button>
+      </div>`;
+    pop.hidden = false;
+    const say = pop.querySelector("#wp-say");
+    if (say) say.onclick = () => speak(w);
+    pop.querySelector("#wp-x").onclick = closePop;
+    const zh = pop.querySelector("#wp-zh");
+    const add = () => {
+      myWordSave({ w: mine ? mine.w : w, zh: zh.value, ex, src: `${book.name} · p.${page}` });
+      toast(mine ? t("wordUpdated") : t("wordAdded"));
+      closePop();
+    };
+    pop.querySelector("#wp-add").onclick = add;
+    zh.onkeydown = e => { if (e.key === "Enter") add(); };
   }
   const go = n => { page = Math.min(Math.max(1, n), doc.numPages); draw(); stage.scrollTo(0, 0); };
 
@@ -151,5 +208,85 @@ export async function openReader(root, id, startPage) {
   window.addEventListener("resize", onResize);
   if (book.pages !== doc.numPages) { book.pages = doc.numPages; saveBook(book); }
   await draw();
+  if (!localStorage.getItem("eiu-tapword-hint")) { localStorage.setItem("eiu-tapword-hint", "1"); toast(t("tapWordHint"), 4500); }
   return () => { document.removeEventListener("keydown", onKey); window.removeEventListener("resize", onResize); doc.destroy(); };
+}
+
+// ---- Words on a PDF page ----
+const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const WORD = /[A-Za-z][A-Za-z'’]*(?:-[A-Za-z]+)*/g;
+let measureCtx;
+function measure(str, font) {
+  measureCtx = measureCtx || document.createElement("canvas").getContext("2d");
+  measureCtx.font = font;
+  return measureCtx.measureText(str).width;
+}
+
+// The page's text pieces with their boxes in CSS pixels, plus the page text joined up.
+export async function pageText(p, pg, vp) {
+  const tc = await pg.getTextContent();
+  const items = [];
+  let text = "";
+  for (const it of tc.items) {
+    if (!it.str) { if (it.hasEOL) text += " "; continue; }
+    const m = p.Util.transform(vp.transform, it.transform);
+    const h = Math.hypot(m[2], m[3]);
+    const w = it.width * vp.scale;
+    const upright = Math.abs(m[1]) < 0.01 && Math.abs(m[2]) < 0.01;
+    if (upright && h > 0 && w > 0) items.push({ str: it.str, x: m[4], y: m[5] - h, w, h, at: text.length });
+    text += it.str + (it.hasEOL ? " " : "");
+  }
+  return { items, raw: text };
+}
+
+// The word under a tap, with its box and the sentence it is in.
+export function wordAt(page, x, y) {
+  const pad = 4;
+  const hits = page.items.filter(it => x >= it.x - pad && x <= it.x + it.w + pad && y >= it.y - pad && y <= it.y + it.h + pad);
+  if (!hits.length) return null;
+  // The smallest box wins when pieces overlap.
+  const it = hits.sort((a, b) => a.w * a.h - b.w * b.h)[0];
+  const font = `${it.h}px Georgia, serif`;
+  const k = it.w / (measure(it.str, font) || 1);
+  let best = null, bestD = Infinity;
+  for (const m of it.str.matchAll(WORD)) {
+    const x0 = it.x + measure(it.str.slice(0, m.index), font) * k;
+    const x1 = x0 + measure(m[0], font) * k;
+    const d = x < x0 ? x0 - x : x > x1 ? x - x1 : 0;
+    if (d < bestD) { bestD = d; best = { word: m[0].replace(/[’']+$/, ""), index: m.index, box: { x: x0 - 2, y: it.y - 1, w: x1 - x0 + 4, h: it.h + 2 } }; }
+  }
+  if (!best || bestD > Math.max(12, it.h)) return null;
+  best.sentence = sentenceAt(page.raw, it.at + best.index);
+  return best;
+}
+
+export function sentenceAt(text, pos) {
+  let a = pos, z = pos;
+  while (a > 0 && !/[.!?]/.test(text[a - 1]) && pos - a < 220) a--;
+  while (z < text.length && !/[.!?]/.test(text[z]) && z - pos < 220) z++;
+  if (z < text.length) z++;
+  return text.slice(a, z).replace(/\s+/g, " ").replace(/^[^A-Za-z0-9"“(]+/, "").trim();
+}
+
+// "Running" at the start of a sentence becomes "running"; "English", names and acronyms keep their capitals.
+export function cleanWord(w, sentence = "") {
+  const first = sentence.replace(/^[^A-Za-z]+/, "").startsWith(w);
+  return first && /^[A-Z][a-z’'-]+$/.test(w) ? w.toLowerCase() : w;
+}
+
+// The app's own entry for a word or its base form (runs → run, studied → study).
+function builtIn(w) {
+  const all = (content()?.vocab || []).flatMap(v => v.words);
+  const find = s => all.find(x => x.w.toLowerCase() === s);
+  const l = w.toLowerCase();
+  const forms = [l];
+  if (l.endsWith("ies")) forms.push(l.slice(0, -3) + "y");
+  if (l.endsWith("ied")) forms.push(l.slice(0, -3) + "y");
+  if (l.endsWith("es")) forms.push(l.slice(0, -2));
+  if (l.endsWith("s")) forms.push(l.slice(0, -1));
+  if (l.endsWith("ed")) forms.push(l.slice(0, -2), l.slice(0, -1));
+  if (l.endsWith("ing")) forms.push(l.slice(0, -3), l.slice(0, -3) + "e");
+  if (/(.)\1(ed|ing)$/.test(l)) forms.push(l.replace(/(.)\1(ed|ing)$/, "$1"));
+  for (const f of forms) { const x = find(f); if (x) return x; }
+  return null;
 }
