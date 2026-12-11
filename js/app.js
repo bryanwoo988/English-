@@ -567,9 +567,13 @@ async function booksView() {
   $("#imp").onclick = async () => {
     const files = await pickFile("application/pdf,.pdf");
     if (!files.length) return;
-    const tw = toast("…", 0);
-    try { await S.persistStorage(); await R.addBooks(files); } catch (e) { alert(e.message); }
-    tw.remove(); booksView();
+    const tw = toast(t("importing"), 0);
+    let added = [];
+    try { await S.persistStorage(); added = await R.addBooks(files); }
+    catch (e) { tw.remove(); alert(`${t("importFailed")}\n\n${e && e.message || e}`); booksView(); return; }
+    tw.remove();
+    if (!added.length) toast(t("notPdf"), 3500);
+    booksView();
   };
   for (const b of books) {
     $(`[data-kind="${b.id}"]`).onchange = async e => { b.kind = e.target.value; await R.saveBook(b); };
