@@ -9,6 +9,7 @@ import * as R from "./reader.js";
 import { icon, hasIcon, TOPIC_ICONS } from "./icons.js";
 import { LIGHT_LOOKS, DARK_LOOKS, applyTheme, isDark, onSystemThemeChange } from "./themes.js";
 import { RELEASES, APP_VERSION } from "./releases.js";
+import * as A from "./account.js";
 
 const APP_URL = "https://bryanwoo988.github.io/English-/";
 const view = $("#view");
@@ -565,15 +566,62 @@ function looksHTML(list, current) {
 function seg(id, value, opts) {
   return `<div class="seg full" id="${id}">${opts.map(([v, label]) => `<button data-v="${v}" class="${String(v) === String(value) ? "on" : ""}">${esc(label)}</button>`).join("")}</div>`;
 }
+const GOOGLE_G = `<svg class="g-logo" viewBox="0 0 48 48" width="20" height="20" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>`;
+function syncText() {
+  const st = A.syncStatus().state;
+  return st === "syncing" ? t("syncing") : st === "synced" ? t("synced") : st === "offline" ? t("syncOffline") : st === "error" ? t("syncError") : t("syncOn");
+}
+function accountHTML() {
+  const u = A.user();
+  if (u) {
+    const initial = esc((u.name || u.email || "?").trim().charAt(0).toUpperCase());
+    const pic = u.picture ? `<img class="acct-pic" src="${esc(u.picture)}" alt="" referrerpolicy="no-referrer">` : "";
+    return `<div class="set-row acct-row">
+      <span class="acct-av" aria-hidden="true">${pic}<b>${initial}</b></span>
+      <div class="lbl acct-main"><span class="acct-name">${esc(u.name)}</span><small>${esc(u.email)}</small></div>
+      <button class="btn" id="acct-out">${t("signOut")}</button></div>
+    <div class="set-row sync-row"><span class="hint" id="sync-st">${syncText()}</span>
+      <button class="btn small ghost" id="sync-now">${icon("rotate-ccw")} ${t("syncNow")}</button></div>`;
+  }
+  const off = navigator.onLine === false;
+  return `<div class="set-col"><span class="lbl hint">${t("signInSub")}</span>
+    <button class="btn g-btn" id="acct-in" ${off ? "disabled" : ""}>${GOOGLE_G}<span>${t("signInGoogle")}</span></button>
+    ${off ? `<p class="hint acct-note">${t("signInOffline")}</p>` : ""}</div>`;
+}
+function wireAccount() {
+  const box = $("#acct");
+  if (!box) return;
+  box.innerHTML = accountHTML();
+  // Google's picture needs the network: fall back to the first letter.
+  const img = $(".acct-pic", box);
+  if (img) { img.onerror = () => img.remove(); if (img.complete && !img.naturalWidth) img.remove(); }
+  const out = $("#acct-out", box);
+  if (out) out.onclick = async () => { out.disabled = true; await A.signOut(); toast(t("signedOut")); };
+  const now = $("#sync-now", box);
+  if (now) now.onclick = () => A.sync();
+  const inb = $("#acct-in", box);
+  if (inb) inb.onclick = async () => {
+    inb.disabled = true;
+    try { await A.signIn(); }
+    catch (e) { console.warn(e); toast(navigator.onLine === false ? t("signInOffline") : t("signInError"), 3500); }
+    finally { if (inb.isConnected) inb.disabled = navigator.onLine === false; }
+  };
+}
+
 const RATES = [[0.6, "0.6×"], [0.8, "0.8×"], [0.95, "1×"], [1.15, "1.2×"], [1.3, "1.4×"]];
 
 function settingsView() {
+  // Settings redraws itself (language, packs): drop the last draw's listeners first.
+  if (cleanup) { try { cleanup(); } catch (e) { /* ignore */ } cleanup = null; }
   setHeader(t("settings")); navActive("settings");
   const s = S.settings();
   const { packs, grammar, vocab } = content();
   const voices = englishVoices();
   const builtinG = grammar.filter(u => u.pack === "builtin").length, builtinV = vocab.filter(v => v.pack === "builtin").length;
   view.innerHTML = `
+    ${A.isConfigured() ? `<div class="set-title">${t("account")}</div>
+    <div class="set-group" id="acct"></div>` : ""}
+
     <div class="set-title">${t("version")}</div>
     ${verCard()}
     <div class="ver-links"><a href="#" id="whats-new">${t("history")}</a></div>
@@ -633,6 +681,17 @@ function settingsView() {
     </div>
     ${installEvt ? `<button class="btn primary block" id="install">${icon("smartphone")} ${t("install")}</button>` : ""}
     <p class="about">${t("aboutText")}</p>`;
+
+  if (A.isConfigured()) {
+    wireAccount();
+    const redraw = () => { if (!A.user()) wireAccount(); };
+    addEventListener("online", redraw); addEventListener("offline", redraw);
+    const stops = [
+      A.onChange(u => { wireAccount(); if (u) toast(t("signedInAs", { n: u.name || u.email })); }),
+      A.onStatus(() => { const el = $("#sync-st"); if (el) el.textContent = syncText(); })
+    ];
+    cleanup = () => { stops.forEach(f => f()); removeEventListener("online", redraw); removeEventListener("offline", redraw); };
+  }
 
   // Share block: the one in the page's HTML, moved in here.
   $("#share-slot").replaceWith(shareStatic);
@@ -781,6 +840,14 @@ if ("serviceWorker" in navigator && location.protocol !== "file:") {
 applySettings();
 onSystemThemeChange(() => applySettings());
 await loadContent();
+// Sign-in and progress sync (only when Firebase is set up in js/config.js).
+A.start();
+A.onRemote(() => {
+  // New progress from another device: redraw list pages, but never interrupt a quiz or the reader.
+  const path = location.hash.slice(1).split("?")[0];
+  if (/^\/?$|^\/(grammar|vocab|review|mistakes)$/.test(path)) route();
+  else if (path === "/settings") navActive("settings");
+});
 window.addEventListener("hashchange", route);
 route();
 if (S.isNewUser) showWelcome();

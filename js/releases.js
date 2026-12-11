@@ -3,6 +3,10 @@
 // new features the middle one.
 //   date: the release day in Malaysia (UTC+8); at: the moment it went live, in UTC.
 export const RELEASES = [
+  { v: "1.3.0", date: "2026-12-11", notes: {
+    zh: ["新增 Google 登录：在设定里用 Google 账户登录后，学习进度会自动同步，换手机或在电脑上也能接着学。不登录也能照常使用。"],
+    en: ["Sign in with Google: sign in from Settings and your progress syncs, so you can carry on from another phone or a computer. Signing in is optional."]
+  } },
   { v: "1.2.5", date: "2026-12-09", at: "2026-12-09T15:44:00Z", notes: {
     zh: ["整个应用的默认颜色改成蓝色，和图标一致（「经典」「午夜」「纯黑 OLED」主题）。喜欢暖色的话，可以在设定里选「纸张」。"],
     en: ["The default colour is now blue across the app, to match the icon (Classic, Midnight and OLED Black). For warm colours, pick Paper in Settings."]

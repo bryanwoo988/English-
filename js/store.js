@@ -31,10 +31,29 @@ function load() {
   return DEFAULT();
 }
 
-export function save() { localStorage.setItem(KEY, JSON.stringify(state)); }
+// quiet: a change that sync should not send on (settings, or progress that just came from sync).
+const saveHooks = new Set();
+export function onSave(fn) { saveHooks.add(fn); return () => saveHooks.delete(fn); }
+export function save(opts) {
+  localStorage.setItem(KEY, JSON.stringify(state));
+  if (!opts?.quiet) saveHooks.forEach(fn => { try { fn(); } catch (e) { /* ignore */ } });
+}
 export function get() { return state; }
 export function settings() { return state.settings; }
-export function setSetting(k, v) { state.settings[k] = v; save(); }
+export function setSetting(k, v) { state.settings[k] = v; save({ quiet: true }); }
+
+// Progress is everything but the settings, which stay per device. This is what sync sends.
+export const PROGRESS_KEYS = ["grammar", "vocab", "srs", "mistakes", "streak", "activity", "last", "placement"];
+export function progress() {
+  const p = {};
+  for (const k of PROGRESS_KEYS) p[k] = state[k];
+  return JSON.parse(JSON.stringify(p));
+}
+export function setProgress(p) {
+  const d = DEFAULT();
+  for (const k of PROGRESS_KEYS) state[k] = p && k in p && p[k] != null ? p[k] : d[k];
+  save({ quiet: true });
+}
 export function exportState() { return JSON.stringify({ format: "eiu-progress", version: 1, state }, null, 2); }
 export function importState(json) {
   const data = JSON.parse(json);
