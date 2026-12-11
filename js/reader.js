@@ -19,13 +19,14 @@ export async function addBooks(files) {
   const added = [];
   for (const f of files) {
     if (!/pdf$/i.test(f.type) && !/\.pdf$/i.test(f.name)) continue;
+    if (!f.size) throw new Error(f.name + ": 0 B");
     const id = "b" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
     const buf = await f.arrayBuffer();
     let pages = 0;
     try { const p = await lib(); const doc = await p.getDocument({ data: buf.slice(0) }).promise; pages = doc.numPages; doc.destroy(); } catch (e) { /* still store it */ }
     const name = f.name.replace(/\.pdf$/i, "").replace(/[_\[\]]+/g, " ").trim();
     const kind = /grammar/i.test(name) ? "grammar" : /vocab/i.test(name) ? "vocab" : "other";
-    await idb.put("files", new Blob([buf], { type: "application/pdf" }), id);
+    await idb.put("files", buf, id);
     await idb.put("books", { id, name, size: f.size, pages, kind, unit1: 0, perUnit: 2, last: 1, marks: [], at: Date.now() });
     added.push(id);
   }
@@ -49,10 +50,12 @@ export function pageUnit(book, page) {
 // Render the reader into root. Returns a cleanup function.
 export async function openReader(root, id, startPage) {
   const book = await getBook(id);
-  const blob = await idb.get("files", id);
-  if (!book || !blob) { root.innerHTML = `<div class="card">Not found</div>`; return () => {}; }
+  const stored = await idb.get("files", id);
+  if (!book || !stored) { root.innerHTML = `<div class="card">Not found</div>`; return () => {}; }
   const p = await lib();
-  const doc = await p.getDocument({ data: await blob.arrayBuffer() }).promise;
+  // Books imported before v1.4.1 were stored as Blobs, later ones as ArrayBuffers.
+  const data = stored instanceof ArrayBuffer ? stored.slice(0) : await stored.arrayBuffer();
+  const doc = await p.getDocument({ data }).promise;
   let page = Math.min(Math.max(1, startPage || book.last || 1), doc.numPages);
   let zoom = 1;
   let task = null;

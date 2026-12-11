@@ -89,7 +89,12 @@ export function pickFile(accept) {
     input.type = "file";
     input.accept = accept;
     input.multiple = true;
-    input.onchange = () => resolve([...input.files]);
+    // iOS Safari may never fire change on an input that isn't in the page.
+    input.style.cssText = "position:fixed;left:-1000px;top:0;width:1px;height:1px;opacity:0";
+    document.body.appendChild(input);
+    const done = files => { input.remove(); resolve(files); };
+    input.onchange = () => done([...(input.files || [])]);
+    input.addEventListener("cancel", () => done([]));
     input.click();
   });
 }
