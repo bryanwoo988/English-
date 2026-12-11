@@ -3,6 +3,10 @@
 // new features the middle one.
 //   date: the release day in Malaysia (UTC+8); at: the moment it went live, in UTC.
 export const RELEASES = [
+  { v: "1.4.0", date: "2026-12-11", notes: {
+    zh: ["新增「我的生词本」：在书库打开 PDF，点一下不懂的单词，就能连同例句一起加入生词本，并自动进入复习计划。也可以在「单词」页自己输入单词。登录后生词本会跟着进度一起同步。"],
+    en: ["New: My words. In a PDF from your library, tap a word you don't know to save it with its sentence; it goes straight into your review plan. You can also type words in on the Vocabulary page. When you're signed in, My words syncs with your progress."]
+  } },
   { v: "1.3.2", date: "2026-12-11", notes: {
     zh: ["修正：更新时总是下载最新的文件。之前如果两次更新隔得太近，有时会装到旧文件，例如「设定」按钮没有换成你的头像。"],
     en: ["Fix: updates now always download the newest files. Before, two updates close together could install old copies, so the Settings button might not show your picture."]

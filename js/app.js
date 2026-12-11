@@ -30,6 +30,10 @@ const catName = id => L(content().cats.find(c => c.id === id)) || id;
 const cardId = (topic, w) => `v|${topic}|${w}`;
 const chev = `<span class="chev-r">${icon("chevron-right")}</span>`;
 function findCard(id) {
+  if (id.startsWith("m|")) {
+    const m = S.myWord(id.slice(2));
+    return m ? { topic: null, word: { w: m.w, zh: m.zh, ex: m.ex } } : null;
+  }
   const [, topic, w] = id.split("|");
   const tp = topicById(topic);
   const word = tp && tp.words.find(x => x.w === w);
@@ -77,6 +81,8 @@ const routes = [
   [/^\/grammar\/([^/]+)\/practice$/, unitPractice],
   [/^\/mixed$/, mixedPractice],
   [/^\/vocab$/, vocabList],
+  [/^\/mywords$/, myWordsView],
+  [/^\/mywords\/cards$/, myWordsCards],
   [/^\/vocab\/([^/]+)$/, topicView],
   [/^\/vocab\/([^/]+)\/cards$/, topicCards],
   [/^\/vocab\/([^/]+)\/quiz$/, topicQuiz],
@@ -248,7 +254,10 @@ function mixedPractice() {
 // ---------- vocabulary ----------
 function vocabList() {
   setHeader(t("vocab")); navActive("vocab");
-  view.innerHTML = `${searchBox("v-q", t("searchVocab"), ui.vQ)}<div id="v-list"></div>`;
+  const nMine = S.myWords().length;
+  view.innerHTML = `${searchBox("v-q", t("searchVocab"), ui.vQ)}
+    <div class="rows">${row({ href: "#/mywords", num: icon("notebook-pen"), name: t("myWords"), meta: esc(t("myWordsN", { n: nMine })), cls: "accent-row" })}</div>
+    <div id="v-list"></div>`;
   const draw = () => {
     const { vocab } = content();
     const srs = S.get().srs;
@@ -300,6 +309,60 @@ function topicView(id) {
         ${say(w.w)}
       </div>`).join("")}</div>`;
   $("#add-all").onclick = () => { tp.words.forEach(w => S.srsAdd(cardId(id, w.w))); toast(t("added")); topicView(id); wireSay(); navActive("vocab"); };
+}
+
+// ---------- my words ----------
+function myWordsView() {
+  setHeader(t("myWords"), "#/vocab", t("vocab")); navActive("vocab");
+  const list = S.myWords();
+  view.innerHTML = `
+    <div class="keynote">${t("myWordsDesc")}</div>
+    <form class="mw-form" id="mw-form" autocomplete="off">
+      <input id="mw-w" type="text" autocapitalize="none" spellcheck="false" enterkeyhint="next" placeholder="${esc(t("wordPh"))}" required>
+      <div class="row2"><input id="mw-zh" type="text" enterkeyhint="done" placeholder="${esc(t("meaningPh"))}">
+        <button class="btn primary" type="submit">${icon("plus")} ${t("addWord")}</button></div>
+    </form>
+    ${list.length ? `
+      <div class="rows">${row({ href: "#/mywords/cards", num: icon("layers"), name: t("flashcards"), meta: `${list.length} ${t("words")}` })}</div>
+      <div class="set-group">${list.map(m => `
+        <div class="word">
+          <div class="main">
+            <span class="w">${esc(m.w)}</span>${S.srsHas(S.myCardId(m.w)) ? `<span class="dot" title="${t("inReview")}"></span>` : ""}
+            ${m.zh ? `<div class="zh">${esc(m.zh)}</div>` : ""}
+            ${m.ex ? `<div class="exs">${esc(m.ex)} ${say(m.ex)}</div>` : ""}
+            ${m.src ? `<div class="src">${esc(m.src)}</div>` : ""}
+          </div>
+          <div class="tools">${say(m.w)}
+            <button class="del" data-edit="${esc(m.w)}" aria-label="${t("editMeaning")}">${icon("pencil-line")}</button>
+            <button class="del" data-del="${esc(m.w)}" aria-label="${t("del")}">${icon("trash-2")}</button></div>
+        </div>`).join("")}</div>` : `<div class="empty-state">${t("myWordsEmpty")}</div>`}`;
+  $("#mw-form").onsubmit = e => {
+    e.preventDefault();
+    const w = $("#mw-w").value.trim();
+    if (!w) return;
+    const had = S.myWord(w);
+    S.myWordSave({ w, zh: $("#mw-zh").value });
+    toast(had ? t("wordUpdated") : t("wordAdded"));
+    myWordsView(); wireSay(); $("#mw-w").focus();
+  };
+  $$("[data-edit]").forEach(b => b.onclick = () => {
+    const m = S.myWord(b.dataset.edit);
+    if (!m) return;
+    const zh = prompt(`${m.w} · ${t("editMeaning")}`, m.zh || "");
+    if (zh === null) return;
+    S.myWordSave({ w: m.w, zh: zh.trim(), keepEmpty: true });
+    myWordsView(); wireSay();
+  });
+  $$("[data-del]").forEach(b => b.onclick = () => {
+    if (!confirm(`${b.dataset.del} · ${t("confirmDelete")}`)) return;
+    S.myWordDelete(b.dataset.del); myWordsView(); wireSay();
+  });
+}
+function myWordsCards() {
+  setHeader(t("flashcards"), "#/mywords", t("myWords")); navActive("vocab");
+  const cards = S.myWords().map(m => ({ id: S.myCardId(m.w), word: { w: m.w, zh: m.zh, ex: m.ex } }));
+  if (!cards.length) return (location.hash = "#/mywords");
+  flashDeck(shuffle(cards), { graded: false, backHash: "#/mywords" });
 }
 
 // Flashcard deck. cards: [{id, word, topic}], graded: true uses the review schedule.
