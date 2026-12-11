@@ -9,6 +9,7 @@ import * as R from "./reader.js";
 import { icon, hasIcon, TOPIC_ICONS } from "./icons.js";
 import { LIGHT_LOOKS, DARK_LOOKS, applyTheme, isDark, onSystemThemeChange } from "./themes.js";
 import { RELEASES, APP_VERSION } from "./releases.js";
+import * as A from "./account.js";
 
 const APP_URL = "https://bryanwoo988.github.io/English-/";
 const view = $("#view");
@@ -565,15 +566,49 @@ function looksHTML(list, current) {
 function seg(id, value, opts) {
   return `<div class="seg full" id="${id}">${opts.map(([v, label]) => `<button data-v="${v}" class="${String(v) === String(value) ? "on" : ""}">${esc(label)}</button>`).join("")}</div>`;
 }
+function accountHTML() {
+  const u = A.user();
+  if (u) {
+    const initial = esc((u.name || u.email || "?").trim().charAt(0).toUpperCase());
+    const pic = u.picture ? `<img class="acct-pic" src="${esc(u.picture)}" alt="" referrerpolicy="no-referrer">` : "";
+    return `<div class="set-row acct-row">
+      <span class="acct-av" aria-hidden="true">${pic}<b>${initial}</b></span>
+      <div class="lbl acct-main"><span class="acct-name">${esc(u.name)}</span><small>${esc(u.email)}</small></div>
+      <button class="btn" id="acct-out">${t("signOut")}</button></div>`;
+  }
+  return `<div class="set-col"><span class="lbl hint">${t("signInSub")}</span>
+    <div id="gbtn" class="gbtn">${navigator.onLine === false ? `<span class="hint">${t("signInOffline")}</span>` : ""}</div></div>`;
+}
+function wireAccount() {
+  const box = $("#acct");
+  if (!box) return;
+  box.innerHTML = accountHTML();
+  // Google's picture needs the network: fall back to the first letter.
+  const img = $(".acct-pic", box);
+  if (img) { img.onerror = () => img.remove(); if (img.complete && !img.naturalWidth) img.remove(); }
+  const out = $("#acct-out", box);
+  if (out) out.onclick = () => { A.signOut(); toast(t("signedOut")); };
+  const gb = $("#gbtn", box);
+  if (gb && navigator.onLine !== false) {
+    A.renderButton(gb, { lang: getLang(), dark: isDark(S.settings()), onFail: () => toast(t("signInError")) })
+      .catch(() => { gb.innerHTML = `<span class="hint">${t("signInFailed")}</span>`; });
+  }
+}
+
 const RATES = [[0.6, "0.6×"], [0.8, "0.8×"], [0.95, "1×"], [1.15, "1.2×"], [1.3, "1.4×"]];
 
 function settingsView() {
+  // Settings redraws itself (language, packs): drop the last draw's listeners first.
+  if (cleanup) { try { cleanup(); } catch (e) { /* ignore */ } cleanup = null; }
   setHeader(t("settings")); navActive("settings");
   const s = S.settings();
   const { packs, grammar, vocab } = content();
   const voices = englishVoices();
   const builtinG = grammar.filter(u => u.pack === "builtin").length, builtinV = vocab.filter(v => v.pack === "builtin").length;
   view.innerHTML = `
+    ${A.isConfigured() ? `<div class="set-title">${t("account")}</div>
+    <div class="set-group" id="acct"></div>` : ""}
+
     <div class="set-title">${t("version")}</div>
     ${verCard()}
     <div class="ver-links"><a href="#" id="whats-new">${t("history")}</a></div>
@@ -633,6 +668,14 @@ function settingsView() {
     </div>
     ${installEvt ? `<button class="btn primary block" id="install">${icon("smartphone")} ${t("install")}</button>` : ""}
     <p class="about">${t("aboutText")}</p>`;
+
+  if (A.isConfigured()) {
+    wireAccount();
+    const offOnline = () => { if (!A.user()) wireAccount(); };
+    addEventListener("online", offOnline); addEventListener("offline", offOnline);
+    const stop = A.onChange(u => { wireAccount(); if (u) toast(t("signedInAs", { n: u.name || u.email })); });
+    cleanup = () => { stop(); removeEventListener("online", offOnline); removeEventListener("offline", offOnline); };
+  }
 
   // Share block: the one in the page's HTML, moved in here.
   $("#share-slot").replaceWith(shareStatic);
