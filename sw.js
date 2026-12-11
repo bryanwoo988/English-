@@ -1,5 +1,5 @@
 // Service worker: precache the app shell so everything works offline.
-const VERSION = "v1.3.1";
+const VERSION = "v1.3.2";
 const CACHE = `eiu-${VERSION}`;
 const ASSETS = [
   "./",
@@ -36,8 +36,10 @@ const ASSETS = [
   "docs/sample-pack.json"
 ];
 
+// cache: "reload" skips the browser's HTTP cache. GitHub Pages lets browsers keep files for
+// 10 minutes, so without it an update installed soon after the last one could store old copies.
 self.addEventListener("install", e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: "reload" })))));
 });
 
 self.addEventListener("activate", e => {

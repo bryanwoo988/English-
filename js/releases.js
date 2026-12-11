@@ -3,6 +3,10 @@
 // new features the middle one.
 //   date: the release day in Malaysia (UTC+8); at: the moment it went live, in UTC.
 export const RELEASES = [
+  { v: "1.3.2", date: "2026-12-11", notes: {
+    zh: ["修正：更新时总是下载最新的文件。之前如果两次更新隔得太近，有时会装到旧文件，例如「设定」按钮没有换成你的头像。"],
+    en: ["Fix: updates now always download the newest files. Before, two updates close together could install old copies, so the Settings button might not show your picture."]
+  } },
   { v: "1.3.1", date: "2026-12-11", notes: {
     zh: ["登录后，底部的「设定」按钮会显示你的 Google 头像。"],
     en: ["When you're signed in, the Settings button at the bottom shows your Google picture."]
